@@ -52,13 +52,15 @@ npx likec4@1.61.1 export json examples/standard-theme --pretty --skip-layout -o 
 python3 tools/text-alternative-from-json.py .generated/likec4.json examples/standard-theme/text-alternatives.md
 ```
 
-Bare `npx likec4@1.61.1 export json --pretty --skip-layout` also works from the
-root, but discovers both the generated specification project and the example.
-Its JSON is an array of projects; the text generator accepts that array or a
-single model and omits empty views. Prefer the explicit example path for checks.
-Intermediate JSON stays in ignored `.generated/`. The example config and
-specification are symlinks to the generated files, so there is no second palette
-to maintain.
+Bare `npx likec4@1.61.1 export json --pretty --skip-layout` from the repo
+root discovers `demerzel-theme` and `demerzel-architecture-example` once each,
+with unique names and no duplicate-project warning. The example config uses
+LikeC4's `extends` to inherit the generated theme config and gives the example
+its own name. It contains no palette. The specification remains a symlink to
+the generated file, so there is no second set of colours to maintain.
+The root JSON is an array of projects; the text generator accepts that array or
+a single model and omits empty views. Explicit example-path commands still
+select only the example. Intermediate JSON stays in ignored `.generated/`.
 
 ## Theme source and measurement
 
@@ -71,8 +73,8 @@ explicitly, then regenerate and review the resulting colours.
 The generator resolves colour primitives and `var()` aliases, rejecting missing
 references and cycles. Its mapping emits `theme-map.json`, detailed
 `likec4.config.json` palettes, and `specification.c4`. Never edit generated
-artifacts or example symlink targets by hand. Text, stroke, relationship line,
-label, and label background use explicit resolved values; the DSL base colours
+artifacts or the example specification symlink target by hand. Text, stroke,
+relationship line, label, and label background use explicit resolved values; the DSL base colours
 only register names. Do not rely on LikeC4's derived palette for text or borders.
 Other products need their own token mapping once their tokens exist in
 design-systems; do not apply Demerzel's mapping unchanged to unrelated tokens.

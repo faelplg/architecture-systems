@@ -263,8 +263,8 @@ function toLikeC4Colors(map) {
 function toConfig(map) {
   return {
     $schema: 'https://likec4.dev/schemas/config.json',
-    name: 'demerzel-architecture-example',
-    title: 'Demerzel architecture (example theme preview)',
+    name: 'demerzel-theme',
+    title: 'Demerzel generated theme',
     styles: {
       theme: { colors: toLikeC4Colors(map) },
       defaults: {

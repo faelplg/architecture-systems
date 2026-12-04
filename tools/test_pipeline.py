@@ -17,6 +17,33 @@ def module(name):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_root_export_discovers_unique_projects_with_generated_example_styles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exports = {}
+            for label, path in (('root', None), ('example', 'examples/standard-theme')):
+                output = Path(tmp) / f'{label}.json'
+                command = [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json']
+                if path:
+                    command.append(path)
+                result = subprocess.run(
+                    [*command, '--pretty', '--skip-layout', '-o', str(output)],
+                    cwd=ROOT, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn('already exists', result.stdout + result.stderr)
+                data = json.loads(output.read_text())
+                exports[label] = data if isinstance(data, list) else [data]
+            self.assertEqual(
+                {model['projectId'] for model in exports['root']},
+                {'demerzel-theme', 'demerzel-architecture-example'})
+            self.assertEqual(len(exports['root']), 2)
+            example = exports['example'][0]
+            root_example = next(model for model in exports['root']
+                                if model['projectId'] == example['projectId'])
+            theme = next(model for model in exports['root']
+                         if model['projectId'] == 'demerzel-theme')
+            self.assertEqual(root_example['views'], example['views'])
+            self.assertEqual(example['project']['styles'], theme['project']['styles'])
+
     def test_generator_rejects_missing_and_cyclic_tokens(self):
         source = (ROOT / 'tokens/demerzel/tokens.css').read_text()
         for value in ('var(--dz-missing)', 'var(--dz-bg)'):

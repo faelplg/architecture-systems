@@ -1,7 +1,7 @@
 {
   "$schema": "https://likec4.dev/schemas/config.json",
-  "name": "demerzel-architecture-example",
-  "title": "Demerzel architecture (example theme preview)",
+  "name": "demerzel-theme",
+  "title": "Demerzel generated theme",
   "styles": {
     "theme": {
       "colors": {
