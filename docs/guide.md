@@ -104,14 +104,20 @@ description under deuteranopia, 4.59:1. Run the command for the complete table.
 
 ### Canvas
 
-Use the supported experimental [UI customization slot](https://likec4.dev/tooling/customization/)
-via `likec4.app.config.mjs`. The `LikeC4Diagram` wrapper imports the token CSS,
-sets a solid background, and sets the diagram background CSS variable to
-`var(--dz-bg)`. It also sets the outer diagram background, so transparent areas
-keep the same ground. Preview and CLI PNG export both load this customization.
-The project palette alone does not style the canvas. This integration is pinned
-to 1.61.1 and needs a screenshot check when upgrading. Raw exports made with
-`--no-app-config` or another customization do not carry this treatment.
+The supported experimental [UI customization slot](https://likec4.dev/tooling/customization/)
+in `likec4.app.config.mjs` paints the preview on `var(--dz-bg)`. The project
+palette alone does not style the canvas. Keep this integration pinned to 1.61.1
+and check screenshots when upgrading.
+
+LikeC4 1.61.1's PNG export page is deliberately transparent, and its CLI uses
+Playwright's `omitBackground: true`. There is no CLI flag for an opaque PNG.
+A solid preview style does not guarantee an opaque export. The official
+`bun run export:png` post-step reads `canvas.hex` from the generated theme map
+and composites every transparent or partially transparent pixel onto that
+colour. Opaque source pixels retain their original RGB values. It writes an
+RGBA PNG, reopens it, and fails if any pixel is still non-opaque. The Python
+stdlib codec supports the non-interlaced 8-bit RGB/RGBA PNGs produced by
+Playwright; other formats fail explicitly. No image package is required.
 
 ### Parent boundaries
 
@@ -120,9 +126,8 @@ and stroke, readable light text, dashed border, opacity 15. The container view
 also explicitly styles `demerzel` as `boundary`, dashed, opacity 15%, overriding
 the system kind's opaque style when children appear. Its local `notation`
 override replaces the system's global label with the boundary label in the
-native legend. The customization draws a dashed, low-opacity boundary sample
-for that palette in element notation and in the overlay when a parent has
-visible children. A regression check compares the local notation with the
+native legend. The preview key and exported review strip draw a dashed,
+low-opacity boundary sample when a parent has visible children. A regression check compares the local notation with the
 generated group mapping. The native notation sample needs a version-specific
 CSS rule because LikeC4 omits border and opacity from notation data. That rule
 uses the generated group colour, border, and opacity. A component view must
@@ -146,12 +151,25 @@ from each relationship's line style and arrow, and writes the same key to
 `themes/demerzel/relationship-key.md`; the shared legend links to that file.
 The Python text generator reads the same map (its optional third argument can
 select another theme map). There are no separately maintained relationship keys.
-The overlay reserves bottom padding for the key. It is included in preview and
-CLI PNG export; do not use `--server-url` with an uncustomized server. The
-generated Markdown text alternatives include a relationship key for every view. When
-embedding a PNG or using LikeC4's native Markdown export elsewhere, attach
-[the legend](legend.md) and that view's generated alternative beside it. The
-native Markdown exporter alone does not satisfy the shared standard.
+In the interactive preview, fit-to-view reserves bottom padding for the key.
+On the export page, `fitView` is false and padding cannot reserve space. The
+customization preserves the export page's padding and hides the in-diagram
+key via `.likec4-static-view` / `[data-testid="export-page"]` selectors.
+
+The official export script keeps LikeC4's element notation in its existing
+side column and renders the relationship key separately using LikeC4's
+already-installed Playwright and bundled IBM Plex Sans font. It reads the
+same generated map, includes a dashed boundary sample only when the view
+contains that boundary, and appends the resulting strip below the screenshot.
+The Python step adds rows without replacing any diagram pixels. PNGs contain
+one relationship key, and neither key nor notation covers diagram content.
+Raw `likec4 export png` does not append this key or flatten the canvas, so it
+is an intermediate artifact rather than a review export.
+
+The generated Markdown text alternatives include a relationship key for every
+view. When embedding a PNG or using LikeC4's native Markdown export elsewhere,
+attach [the legend](legend.md) and that view's generated alternative beside it.
+The native Markdown exporter alone does not satisfy the shared standard.
 
 ### Fonts
 
@@ -177,15 +195,34 @@ See the [example alternatives](../examples/standard-theme/text-alternatives.md).
 
 ## Visual review
 
+Use the official review export from the repository root:
+
 ```sh
-npx likec4@1.61.1 export png examples/standard-theme --dark --notation --notation-text full -o /tmp/as1-png
+bun run export:png /tmp/as1-review-png
 ```
 
-This command needs Playwright's matching browser. Do not install browsers
-globally to complete this task. In the implementation environment it stops
-because `chromium_headless_shell-1248` is absent; no PNG evidence is claimed.
-The customization is compile-checked with LikeC4 build, but its pixels still
-need review in a browser with the matching Playwright executable.
+With no output directory, it writes to ignored `.generated/png/`. The script
+runs `likec4 export png examples/standard-theme --dark --notation
+--notation-text full`, generates a separate key strip, flattens onto the mapped
+canvas, and verifies every output pixel is opaque. It emits `index.png`,
+`containers.png`, and `uc_dmz_01.png`.
+
+Playwright's matching `chromium-headless-shell` may already be in the user
+cache. Check the installed Playwright version with
+`node -p "require('playwright/package.json').version"`. LikeC4 1.61.1 currently
+uses 1.64.1. If its matching browser is missing, run
+`npx playwright@1.64.1 install chromium-headless-shell` from this local
+checkout, using the version actually installed. This populates the user cache;
+it does not install a global npm package. Do not add browsers or PNG export to
+CI. `bun run check` tests compositing, opacity, and append geometry using tiny
+stdlib-generated fixtures and needs no browser.
+
+The Operator description is constrained to the left of LikeC4's bottom-right
+person silhouette with a narrow, shape-specific CSS rule. The placeholder
+meaning is unchanged. The dynamic specimen also sets explicit rank spacing
+so numbered relationship labels fit between elements; a browser-free layout
+check guards those label bounds. All three review PNGs were exported and
+inspected after these changes. This does not replace Cdo's and Rafael's gates.
 
 Before merge, Cdo reviews at least context and container views in dark theme,
 with element notation and relationship key visible, plus grayscale and, when

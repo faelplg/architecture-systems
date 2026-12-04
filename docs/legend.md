@@ -18,7 +18,8 @@ level. Titles and notation identify their roles.
 
 The [generated relationship key](../themes/demerzel/relationship-key.md) lists
 line patterns, arrows, and notation names directly from the theme mapping.
-The same generated data drives the rendered overlay and text alternatives.
+The same generated data drives the preview key, exported key strip, and text
+alternatives.
 
 Samples are text equivalents; renderer arrows use LikeC4's actual arrow shapes.
 Every rendered view includes element notation and the relationship key, including
