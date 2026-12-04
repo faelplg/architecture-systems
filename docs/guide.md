@@ -70,12 +70,18 @@ select only the example. Intermediate JSON stays in ignored `.generated/`.
 claim that the snapshot was fetched at that commit. Update the snapshot
 explicitly, then regenerate and review the resulting colours.
 
+`theme-map.json` records the actual `--tokens` input in `meta.sourceTokens`: a
+repository-relative path for repository inputs and an absolute path for external
+inputs. The token snapshot header retains upstream provenance.
+
 The generator resolves colour primitives and `var()` aliases, rejecting missing
 references and cycles. Its mapping emits `theme-map.json`, detailed
-`likec4.config.json` palettes, and `specification.c4`. Never edit generated
-artifacts or the example specification symlink target by hand. Text, stroke,
-relationship line, label, and label background use explicit resolved values; the DSL base colours
-only register names. Do not rely on LikeC4's derived palette for text or borders.
+`likec4.config.json` palettes, `specification.c4`, and a generated
+`relationship-key.md`. Never edit generated artifacts or the example
+specification symlink target by hand. Text, stroke,
+relationship line, label, and label background use explicit resolved values;
+the DSL base colours only register names. Do not rely on LikeC4's derived palette
+for text or borders.
 Other products need their own token mapping once their tokens exist in
 design-systems; do not apply Demerzel's mapping unchanged to unrelated tokens.
 
@@ -112,8 +118,16 @@ to 1.61.1 and needs a screenshot check when upgrading. Raw exports made with
 Use `styles.defaults.group` with the generated `boundary` palette: steel fill
 and stroke, readable light text, dashed border, opacity 15. The container view
 also explicitly styles `demerzel` as `boundary`, dashed, opacity 15%, overriding
-the system kind's opaque style when children appear. A component view must apply
-the same treatment to its parent container. Solid elements retain opacity 100.
+the system kind's opaque style when children appear. Its local `notation`
+override replaces the system's global label with the boundary label in the
+native legend. The customization draws a dashed, low-opacity boundary sample
+for that palette in element notation and in the overlay when a parent has
+visible children. A regression check compares the local notation with the
+generated group mapping. The native notation sample needs a version-specific
+CSS rule because LikeC4 omits border and opacity from notation data. That rule
+uses the generated group colour, border, and opacity. A component view must
+apply the same treatment to its parent container. Solid elements retain
+opacity 100.
 The computed JSON verifies the explicit parent style; only the renderer can
 confirm the final stroke and wash. The boundary palette keeps steel stroke
 separate from the dark stroke used on solid elements. LikeC4 1.61.1 internally
@@ -126,10 +140,15 @@ an upgrade.
 
 LikeC4's element notation is enabled with `--notation --notation-text full`.
 Relationship notation is not rendered by that built-in key in 1.61.1. The same
-customization adds a relationship key with line patterns, arrows, and names,
-and reserves bottom padding for it. It is included in preview and CLI PNG
-export; do not use `--server-url` with an uncustomized server. The generated
-Markdown text alternatives include a relationship key for every view. When
+customization imports `theme-map.json` and renders its relationship samples,
+colours, and notation names. The generator derives samples and notation text
+from each relationship's line style and arrow, and writes the same key to
+`themes/demerzel/relationship-key.md`; the shared legend links to that file.
+The Python text generator reads the same map (its optional third argument can
+select another theme map). There are no separately maintained relationship keys.
+The overlay reserves bottom padding for the key. It is included in preview and
+CLI PNG export; do not use `--server-url` with an uncustomized server. The
+generated Markdown text alternatives include a relationship key for every view. When
 embedding a PNG or using LikeC4's native Markdown export elsewhere, attach
 [the legend](legend.md) and that view's generated alternative beside it. The
 native Markdown exporter alone does not satisfy the shared standard.
@@ -150,7 +169,9 @@ Every published view has a committed generated alternative from LikeC4 JSON,
 never a separately maintained description. It includes the view title and
 description; stable element IDs, kinds, shapes, titles, descriptions, and
 technologies; relationships with endpoints, titles, kinds, line styles, and
-arrows; element notation; and the relationship key. Dynamic steps follow
+arrows; element notation; and the relationship key. Legend entries are
+deduplicated by notation label while retaining every shape used for that label.
+Dynamic steps follow
 `view.flow` order and are numbered. Regenerate after any model change.
 See the [example alternatives](../examples/standard-theme/text-alternatives.md).
 
