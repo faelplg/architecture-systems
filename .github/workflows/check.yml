@@ -2,6 +2,7 @@ name: Check architecture standard
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
