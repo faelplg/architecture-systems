@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "sourceTokens": "tokens/demerzel/tokens.css",
+    "theme": "dark only",
+    "pendingCrimsonApplied": true,
+    "pendingCrimson": "#F34A5E"
+  },
+  "canvas": {
+    "token": "--dz-bg",
+    "hex": "#05070F"
+  },
+  "legendPanel": {
+    "token": "--dz-bg-raised",
+    "hex": "#0B1430"
+  },
+  "legendText": {
+    "token": "--dz-text",
+    "hex": "#E9E6DD"
+  },
+  "legendMuted": {
+    "token": "--dz-text-muted",
+    "hex": "#8A90A0"
+  },
+  "surfaces": {
+    "bg": {
+      "token": "--dz-bg",
+      "hex": "#05070F"
+    },
+    "raised": {
+      "token": "--dz-bg-raised",
+      "hex": "#0B1430"
+    },
+    "surface": {
+      "token": "--dz-surface",
+      "hex": "#1A1F2B"
+    }
+  },
+  "elements": {
+    "person": {
+      "fill": {
+        "token": "--dz-steel",
+        "hex": "#7A9BB8"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "person",
+      "border": "solid",
+      "notation": "Person - human actor"
+    },
+    "system": {
+      "fill": {
+        "token": "--dz-dominion-3",
+        "hex": "#5FD4E6"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "rectangle",
+      "border": "solid",
+      "notation": "System of interest"
+    },
+    "external-system": {
+      "fill": {
+        "token": "--dz-graphite-5",
+        "hex": "#8A90A0"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "rectangle",
+      "border": "dashed",
+      "notation": "External system (dashed outline)"
+    },
+    "container": {
+      "fill": {
+        "token": "--dz-dominion-2",
+        "hex": "#3D7BFF"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "rectangle",
+      "border": "solid",
+      "notation": "Container",
+      "shapeNotations": {
+        "rectangle": "Container",
+        "browser": "Container (web app)"
+      }
+    },
+    "component": {
+      "fill": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "component",
+      "border": "solid",
+      "notation": "Component"
+    },
+    "datastore": {
+      "fill": {
+        "token": "--dz-radiant-3",
+        "hex": "#F6DFA0"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "shape": "storage",
+      "border": "solid",
+      "notation": "Datastore (cylinder)"
+    },
+    "queue": {
+      "fill": {
+        "token": "--dz-violet",
+        "hex": "#8B6FE0"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "shape": "queue",
+      "border": "solid",
+      "notation": "Queue (pipe)"
+    }
+  },
+  "relationships": {
+    "sync": {
+      "line": {
+        "token": "--dz-accent",
+        "hex": "#5FD4E6"
+      },
+      "label": {
+        "token": "--dz-text",
+        "hex": "#E9E6DD"
+      },
+      "labelBg": {
+        "token": "--dz-bg",
+        "hex": "#05070F"
+      },
+      "lineStyle": "solid",
+      "arrow": "normal",
+      "notation": "Synchronous call (solid, filled arrow)",
+      "sample": "────▶"
+    },
+    "async": {
+      "line": {
+        "token": "--dz-steel",
+        "hex": "#7A9BB8"
+      },
+      "label": {
+        "token": "--dz-text",
+        "hex": "#E9E6DD"
+      },
+      "labelBg": {
+        "token": "--dz-bg",
+        "hex": "#05070F"
+      },
+      "lineStyle": "dotted",
+      "arrow": "open",
+      "notation": "Asynchronous message (dotted, open arrow)",
+      "sample": "····▷"
+    },
+    "data-flow": {
+      "line": {
+        "token": "--dz-radiant-2",
+        "hex": "#E8B65A"
+      },
+      "label": {
+        "token": "--dz-text",
+        "hex": "#E9E6DD"
+      },
+      "labelBg": {
+        "token": "--dz-bg",
+        "hex": "#05070F"
+      },
+      "lineStyle": "dashed",
+      "arrow": "crow",
+      "notation": "Data flow (dashed, crow arrow)",
+      "sample": "----<"
+    }
+  },
+  "group": {
+    "color": "boundary",
+    "border": "dashed",
+    "opacity": 15,
+    "stroke": {
+      "token": "--dz-steel",
+      "hex": "#7A9BB8"
+    },
+    "notation": "System boundary (dashed group)"
+  }
+}

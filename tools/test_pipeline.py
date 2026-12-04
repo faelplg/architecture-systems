@@ -1,0 +1,170 @@
+"""Regression checks for token resolution, contrast failure, and accessible output."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def module(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / 'tools' / f'{name}.py')
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+class PipelineTests(unittest.TestCase):
+    def test_root_export_discovers_unique_projects_with_generated_example_styles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exports = {}
+            for label, path in (('root', None), ('example', 'examples/standard-theme')):
+                output = Path(tmp) / f'{label}.json'
+                command = [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json']
+                if path:
+                    command.append(path)
+                result = subprocess.run(
+                    [*command, '--pretty', '--skip-layout', '-o', str(output)],
+                    cwd=ROOT, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn('already exists', result.stdout + result.stderr)
+                data = json.loads(output.read_text())
+                exports[label] = data if isinstance(data, list) else [data]
+            self.assertEqual(
+                {model['projectId'] for model in exports['root']},
+                {'demerzel-theme', 'demerzel-architecture-example'})
+            self.assertEqual(len(exports['root']), 2)
+            example = exports['example'][0]
+            root_example = next(model for model in exports['root']
+                                if model['projectId'] == example['projectId'])
+            theme = next(model for model in exports['root']
+                         if model['projectId'] == 'demerzel-theme')
+            self.assertEqual(root_example['views'], example['views'])
+            self.assertEqual(example['project']['styles'], theme['project']['styles'])
+            mapping = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+            for published in example['views'].values():
+                entries = published.get('notation', {}).get('nodes', [])
+                titles = [entry['title'] for entry in entries]
+                self.assertLessEqual(titles.count('Container'), 1, published['id'])
+                for entry in entries:
+                    if 'container' in entry['kinds']:
+                        expected = mapping['elements']['container']['shapeNotations'][entry['shape']]
+                        self.assertEqual(entry['title'], expected, published['id'])
+            container = example['views']['containers']
+            titles = [entry['title'] for entry in container['notation']['nodes']]
+            self.assertIn(mapping['group']['notation'], titles)
+            self.assertNotIn(mapping['elements']['system']['notation'], titles)
+            text = module('text-alternative-from-json').view_text(container, mapping)
+            legend = text.split('## Legend')[1].split('## Relationship key')[0]
+            self.assertEqual(legend.count('- Container (shape '), 1)
+            self.assertIn('- Container (web app) (shape browser, kind container)', legend)
+            self.assertIn('- Container (shape rectangle, kind container)', legend)
+            self.assertIn(mapping['group']['notation'], legend)
+            self.assertIn('System boundary (dashed group)', legend)
+            self.assertIn('dashed group, fill opacity 15%', legend)
+            self.assertNotIn('kind system', legend)
+
+    def test_dynamic_relationship_labels_stay_between_elements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'layout.json'
+            subprocess.run(
+                [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json',
+                 'examples/standard-theme', '--pretty', '-o', str(output)],
+                cwd=ROOT, check=True, capture_output=True)
+            models = json.loads(output.read_text())
+            model = models[0] if isinstance(models, list) else models
+            view = model['views']['uc_dmz_01']
+            for edge in view['edges']:
+                box = edge['labelBBox']
+                # Include room for the numbered badge and renderer label padding.
+                left, right = box['x'] - 24, box['x'] + box['width'] + 8
+                top, bottom = box['y'] - 8, box['y'] + box['height'] + 8
+                for node in view['nodes']:
+                    intersects = (left < node['x'] + node['width'] and right > node['x']
+                                  and top < node['y'] + node['height'] and bottom > node['y'])
+                    self.assertFalse(intersects, f"{edge['id']} label covers {node['id']}")
+
+    def test_generator_records_the_actual_token_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tokens = Path(tmp) / 'alternate-tokens.css'
+            tokens.write_text((ROOT / 'tokens/demerzel/tokens.css').read_text())
+            output = Path(tmp) / 'out'
+            subprocess.run(
+                ['node', str(ROOT / 'tools/generate-theme.mjs'), '--tokens',
+                 str(tokens), '--out', str(output)], check=True, capture_output=True)
+            theme = json.loads((output / 'theme-map.json').read_text())
+            self.assertEqual(theme['meta']['sourceTokens'], str(tokens))
+        committed = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        self.assertEqual(committed['meta']['sourceTokens'], 'tokens/demerzel/tokens.css')
+
+    def test_mapping_changes_update_all_generated_relationship_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            generator = Path(tmp) / 'generate-theme.mjs'
+            source = (ROOT / 'tools/generate-theme.mjs').read_text()
+            source = source.replace("lineStyle: 'solid'", "lineStyle: 'dashed'", 1)
+            source = source.replace("arrow: 'normal'", "arrow: 'open'", 1)
+            generator.write_text(source)
+            output = Path(tmp) / 'out'
+            subprocess.run(
+                ['node', str(generator), '--tokens', str(ROOT / 'tokens/demerzel/tokens.css'),
+                 '--out', str(output)], check=True, capture_output=True)
+            theme = json.loads((output / 'theme-map.json').read_text())
+            rel = theme['relationships']['sync']
+            self.assertEqual(rel['sample'], '----▷')
+            self.assertEqual(rel['notation'], 'Synchronous call (dashed, open arrow)')
+            self.assertIn('line dashed', (output / 'specification.c4').read_text())
+            self.assertIn(rel['sample'], (output / 'relationship-key.md').read_text())
+            self.assertIn(rel['notation'], (output / 'relationship-key.md').read_text())
+            view = {'id': 'mutation', 'nodes': []}
+            text = module('text-alternative-from-json').view_text(view, theme)
+            self.assertIn(f"`{rel['sample']}` {rel['notation']}", text)
+
+    def test_generator_rejects_missing_and_cyclic_tokens(self):
+        source = (ROOT / 'tokens/demerzel/tokens.css').read_text()
+        for value in ('var(--dz-missing)', 'var(--dz-bg)'):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as tmp:
+                tokens = Path(tmp) / 'tokens.css'
+                tokens.write_text(source.replace('--dz-bg: var(--dz-abyss)', f'--dz-bg: {value}'))
+                result = subprocess.run(
+                    ['node', str(ROOT / 'tools/generate-theme.mjs'), '--tokens',
+                     str(tokens), '--out', str(Path(tmp) / 'out')], capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((Path(tmp) / 'out/theme-map.json').exists())
+
+    def test_contrast_command_fails_for_low_contrast(self):
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        theme['elements']['container']['loContrast'] = theme['elements']['container']['fill']
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'map.json'
+            path.write_text(json.dumps(theme))
+            result = subprocess.run(
+                ['python3', str(ROOT / 'tools/likec4-theme-contrast.py'), str(path)],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('FAIL: 1', result.stdout)
+
+    def test_text_preserves_dynamic_order_and_technology(self):
+        generator = module('text-alternative-from-json')
+        view = {
+            'id': 'test',
+            'nodes': [{'id': 'service', 'kind': 'container', 'shape': 'rectangle',
+                       'title': 'Service', 'technology': 'Python'}],
+            'edges': [
+                {'id': 'step-02', 'source': 'service', 'target': 'user', 'kind': 'sync'},
+                {'id': 'step-01', 'source': 'user', 'target': 'service', 'kind': 'sync'}],
+            'flow': ['step-01', 'step-02'],
+        }
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        text = generator.view_text(view, theme)
+        self.assertIn('Technology: Python', text)
+        self.assertLess(text.index('1. `user`'), text.index('2. `service`'))
+        self.assertIn('Relationship key', text)
+        view['flow'].append('step-missing')
+        with self.assertRaises(ValueError):
+            generator.view_text(view, theme)
+
+
+if __name__ == '__main__':
+    unittest.main()

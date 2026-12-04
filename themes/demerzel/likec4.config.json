@@ -1,0 +1,173 @@
+{
+  "$schema": "https://likec4.dev/schemas/config.json",
+  "name": "demerzel-theme",
+  "title": "Demerzel generated theme",
+  "styles": {
+    "theme": {
+      "colors": {
+        "person": {
+          "elements": {
+            "fill": "#7A9BB8",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "system": {
+          "elements": {
+            "fill": "#5FD4E6",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "external-system": {
+          "elements": {
+            "fill": "#8A90A0",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "container": {
+          "elements": {
+            "fill": "#3D7BFF",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "component": {
+          "elements": {
+            "fill": "#EAF6FF",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "datastore": {
+          "elements": {
+            "fill": "#F6DFA0",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#0B1430"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "queue": {
+          "elements": {
+            "fill": "#8B6FE0",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#05070F"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "sync": {
+          "elements": {
+            "fill": "#5FD4E6",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#E9E6DD"
+          },
+          "relationships": {
+            "line": "#5FD4E6",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "async": {
+          "elements": {
+            "fill": "#7A9BB8",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#E9E6DD"
+          },
+          "relationships": {
+            "line": "#7A9BB8",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "data-flow": {
+          "elements": {
+            "fill": "#E8B65A",
+            "stroke": "#05070F",
+            "hiContrast": "#05070F",
+            "loContrast": "#E9E6DD"
+          },
+          "relationships": {
+            "line": "#E8B65A",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        },
+        "boundary": {
+          "elements": {
+            "fill": "#7A9BB8",
+            "stroke": "#7A9BB8",
+            "hiContrast": "#E9E6DD",
+            "loContrast": "#8A90A0"
+          },
+          "relationships": {
+            "line": "#7A9BB8",
+            "label": "#E9E6DD",
+            "labelBg": "#05070F"
+          }
+        }
+      }
+    },
+    "defaults": {
+      "color": "system",
+      "size": "md",
+      "border": "solid",
+      "opacity": 100,
+      "group": {
+        "color": "boundary",
+        "opacity": 15,
+        "border": "dashed"
+      },
+      "relationship": {
+        "color": "sync",
+        "line": "solid",
+        "arrow": "normal"
+      },
+      "view": {
+        "routing": "ortho"
+      }
+    }
+  }
+}
