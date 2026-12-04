@@ -55,6 +55,26 @@ class PipelineTests(unittest.TestCase):
             self.assertIn(mapping['group']['notation'], legend)
             self.assertIn('dashed group, fill opacity 15%', legend)
 
+    def test_dynamic_relationship_labels_stay_between_elements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'layout.json'
+            subprocess.run(
+                [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json',
+                 'examples/standard-theme', '--pretty', '-o', str(output)],
+                cwd=ROOT, check=True, capture_output=True)
+            models = json.loads(output.read_text())
+            model = models[0] if isinstance(models, list) else models
+            view = model['views']['uc_dmz_01']
+            for edge in view['edges']:
+                box = edge['labelBBox']
+                # Include room for the numbered badge and renderer label padding.
+                left, right = box['x'] - 24, box['x'] + box['width'] + 8
+                top, bottom = box['y'] - 8, box['y'] + box['height'] + 8
+                for node in view['nodes']:
+                    intersects = (left < node['x'] + node['width'] and right > node['x']
+                                  and top < node['y'] + node['height'] and bottom > node['y'])
+                    self.assertFalse(intersects, f"{edge['id']} label covers {node['id']}")
+
     def test_generator_records_the_actual_token_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             tokens = Path(tmp) / 'alternate-tokens.css'

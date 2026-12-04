@@ -81,5 +81,6 @@ views {
     cockpit .sync collector 'requests current status'
     collector .data-flow eventLog 'reads latest events'
     collector .sync cockpit 'returns status'
+    autoLayout LeftRight 240 80
   }
 }
