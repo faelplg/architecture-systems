@@ -10,16 +10,23 @@ level. Titles and notation identify their roles.
 | `person` | Person, solid | Person - human actor |
 | `system` | Rectangle, solid | System of interest |
 | `external-system` | Rectangle, dashed | External system (dashed outline) |
-| `container` | Rectangle or browser, solid | Container |
+| `container` | Rectangle, solid | Container |
+| `container` | Browser frame, solid | Container (web app) |
 | `component` | Component, solid | Component |
 | `datastore` | Storage cylinder, solid | Datastore (cylinder) |
 | `queue` | Queue pipe, solid | Queue (pipe) |
-| Parent with visible children | Dashed steel frame, 15% wash | System or container boundary (dashed group) |
+| System with visible children | Dashed steel frame, 15% wash | System boundary (dashed group) |
 
 The [generated relationship key](../themes/demerzel/relationship-key.md) lists
 line patterns, arrows, and notation names directly from the theme mapping.
 The same generated data drives the preview key, exported key strip, and text
 alternatives.
+
+A browser-shaped container overrides its local LikeC4 notation with
+`Container (web app)`; a rectangle keeps `Container`. Both use the same
+container kind and generated token colours. A system shown with visible
+children is labelled `System boundary (dashed group)`, with a dashed steel
+sample and no kind chip. Its context view still uses `System of interest`.
 
 Samples are text equivalents; renderer arrows use LikeC4's actual arrow shapes.
 Every rendered view includes element notation and the relationship key, including

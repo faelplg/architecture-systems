@@ -77,7 +77,7 @@ inputs. The token snapshot header retains upstream provenance.
 The generator resolves colour primitives and `var()` aliases, rejecting missing
 references and cycles. Its mapping emits `theme-map.json`, detailed
 `likec4.config.json` palettes, `specification.c4`, and a generated
-`relationship-key.md`. Never edit generated artifacts or the example
+`relationship-key.md` plus `notation.css`. Never edit generated artifacts or the example
 specification symlink target by hand. Text, stroke,
 relationship line, label, and label background use explicit resolved values;
 the DSL base colours only register names. Do not rely on LikeC4's derived palette
@@ -119,27 +119,43 @@ RGBA PNG, reopens it, and fails if any pixel is still non-opaque. The Python
 stdlib codec supports the non-interlaced 8-bit RGB/RGBA PNGs produced by
 Playwright; other formats fail explicitly. No image package is required.
 
+### Shape-specific container notation
+
+The generated mapping records `container.shapeNotations`: rectangle is
+`Container`, browser frame is `Container (web app)`. Both shapes use the same
+`container` kind and token colours. Use LikeC4's supported local view style
+`notation` override for browser-shaped containers. The example declares this
+once in its `views` block for Cockpit, applying it to each view that includes
+Cockpit. The native panel and generated text alternatives inherit that label.
+A regression check rejects duplicate `Container` titles in every published
+example view and checks each container's label against its shape.
+
 ### Parent boundaries
 
 Use `styles.defaults.group` with the generated `boundary` palette: steel fill
 and stroke, readable light text, dashed border, opacity 15. The container view
-also explicitly styles `demerzel` as `boundary`, dashed, opacity 15%, overriding
-the system kind's opaque style when children appear. Its local `notation`
-override replaces the system's global label with the boundary label in the
-native legend. The preview key and exported review strip draw a dashed,
-low-opacity boundary sample when a parent has visible children. A regression check compares the local notation with the
-generated group mapping. The native notation sample needs a version-specific
-CSS rule because LikeC4 omits border and opacity from notation data. That rule
-uses the generated group colour, border, and opacity. A component view must
-apply the same treatment to its parent container. Solid elements retain
-opacity 100.
-The computed JSON verifies the explicit parent style; only the renderer can
-confirm the final stroke and wash. The boundary palette keeps steel stroke
-separate from the dark stroke used on solid elements. LikeC4 1.61.1 internally
-fades a transparent group's border as well as its fill. `renderer.css`, loaded
-through the customization, forces that boundary's stroke to opaque steel while
-leaving the 15% wash in place. Its version-specific selector needs checking on
-an upgrade.
+explicitly styles `demerzel` as `boundary`, dashed, opacity 15%, and uses local
+notation `System boundary (dashed group)`. The context view retains its solid
+system box and `System of interest` notation. Solid elements remain opaque.
+
+The native export notation panel is a sibling of `LikeC4Diagram`; its sample
+omits the view's border and opacity and normally adds the element's `system`
+kind chip. Generated `themes/demerzel/notation.css` supplies a visible dashed
+steel outline and a 15% wash, and hides the boundary entry's chip row. The
+customization imports this stylesheet globally so it covers
+`[data-testid="export-notation"]`, and inline for the preview's shadow root.
+It uses palette-specific selectors, leaving the cyan context system and its
+chip intact. These selectors depend on LikeC4 1.61.1's DOM and need browser
+verification on upgrade. The native renderer is not patched.
+
+The preview key, appended PNG strip, shared legend, and text-alternative legend
+all use `System boundary (dashed group)`, with no kind tag on that legend entry.
+Their sample and label come from the generated group mapping. The real
+boundary stroke stays opaque through `renderer.css`, which compensates for
+LikeC4 fading group borders along with the fill. Regression checks compare the
+view notation with the group mapping. A future component view must document
+its parent-container boundary explicitly rather than silently reuse the system
+boundary label.
 
 ### Relationship keys
 
