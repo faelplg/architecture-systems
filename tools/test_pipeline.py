@@ -43,6 +43,52 @@ class PipelineTests(unittest.TestCase):
                          if model['projectId'] == 'demerzel-theme')
             self.assertEqual(root_example['views'], example['views'])
             self.assertEqual(example['project']['styles'], theme['project']['styles'])
+            mapping = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+            container = example['views']['containers']
+            titles = [entry['title'] for entry in container['notation']['nodes']]
+            self.assertIn(mapping['group']['notation'], titles)
+            self.assertNotIn(mapping['elements']['system']['notation'], titles)
+            text = module('text-alternative-from-json').view_text(container, mapping)
+            legend = text.split('## Legend')[1].split('## Relationship key')[0]
+            self.assertEqual(legend.count('- Container ('), 1)
+            self.assertIn('shape browser, rectangle', legend)
+            self.assertIn(mapping['group']['notation'], legend)
+            self.assertIn('dashed group, fill opacity 15%', legend)
+
+    def test_generator_records_the_actual_token_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tokens = Path(tmp) / 'alternate-tokens.css'
+            tokens.write_text((ROOT / 'tokens/demerzel/tokens.css').read_text())
+            output = Path(tmp) / 'out'
+            subprocess.run(
+                ['node', str(ROOT / 'tools/generate-theme.mjs'), '--tokens',
+                 str(tokens), '--out', str(output)], check=True, capture_output=True)
+            theme = json.loads((output / 'theme-map.json').read_text())
+            self.assertEqual(theme['meta']['sourceTokens'], str(tokens))
+        committed = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        self.assertEqual(committed['meta']['sourceTokens'], 'tokens/demerzel/tokens.css')
+
+    def test_mapping_changes_update_all_generated_relationship_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            generator = Path(tmp) / 'generate-theme.mjs'
+            source = (ROOT / 'tools/generate-theme.mjs').read_text()
+            source = source.replace("lineStyle: 'solid'", "lineStyle: 'dashed'", 1)
+            source = source.replace("arrow: 'normal'", "arrow: 'open'", 1)
+            generator.write_text(source)
+            output = Path(tmp) / 'out'
+            subprocess.run(
+                ['node', str(generator), '--tokens', str(ROOT / 'tokens/demerzel/tokens.css'),
+                 '--out', str(output)], check=True, capture_output=True)
+            theme = json.loads((output / 'theme-map.json').read_text())
+            rel = theme['relationships']['sync']
+            self.assertEqual(rel['sample'], '----▷')
+            self.assertEqual(rel['notation'], 'Synchronous call (dashed, open arrow)')
+            self.assertIn('line dashed', (output / 'specification.c4').read_text())
+            self.assertIn(rel['sample'], (output / 'relationship-key.md').read_text())
+            self.assertIn(rel['notation'], (output / 'relationship-key.md').read_text())
+            view = {'id': 'mutation', 'nodes': []}
+            text = module('text-alternative-from-json').view_text(view, theme)
+            self.assertIn(f"`{rel['sample']}` {rel['notation']}", text)
 
     def test_generator_rejects_missing_and_cyclic_tokens(self):
         source = (ROOT / 'tokens/demerzel/tokens.css').read_text()
@@ -79,13 +125,14 @@ class PipelineTests(unittest.TestCase):
                 {'id': 'step-01', 'source': 'user', 'target': 'service', 'kind': 'sync'}],
             'flow': ['step-01', 'step-02'],
         }
-        text = generator.view_text(view)
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        text = generator.view_text(view, theme)
         self.assertIn('Technology: Python', text)
         self.assertLess(text.index('1. `user`'), text.index('2. `service`'))
         self.assertIn('Relationship key', text)
         view['flow'].append('step-missing')
         with self.assertRaises(ValueError):
-            generator.view_text(view)
+            generator.view_text(view, theme)
 
 
 if __name__ == '__main__':

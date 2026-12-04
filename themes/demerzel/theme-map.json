@@ -1,6 +1,6 @@
 {
   "meta": {
-    "sourceTokens": "faelplg/design-systems main: demerzel-design-system/brand/tokens.css; snapshot 2026-12-04",
+    "sourceTokens": "tokens/demerzel/tokens.css",
     "theme": "dark only",
     "pendingCrimsonApplied": true,
     "pendingCrimson": "#F34A5E"
@@ -200,7 +200,8 @@
       },
       "lineStyle": "solid",
       "arrow": "normal",
-      "notation": "Synchronous call (solid, filled arrow)"
+      "notation": "Synchronous call (solid, filled arrow)",
+      "sample": "────▶"
     },
     "async": {
       "line": {
@@ -217,7 +218,8 @@
       },
       "lineStyle": "dotted",
       "arrow": "open",
-      "notation": "Asynchronous message (dotted, open arrow)"
+      "notation": "Asynchronous message (dotted, open arrow)",
+      "sample": "····▷"
     },
     "data-flow": {
       "line": {
@@ -234,7 +236,8 @@
       },
       "lineStyle": "dashed",
       "arrow": "crow",
-      "notation": "Data flow (dashed, crow arrow)"
+      "notation": "Data flow (dashed, crow arrow)",
+      "sample": "----<"
     }
   },
   "group": {

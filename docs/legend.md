@@ -16,11 +16,9 @@ level. Titles and notation identify their roles.
 | `queue` | Queue pipe, solid | Queue (pipe) |
 | Parent with visible children | Dashed steel frame, 15% wash | System or container boundary (dashed group) |
 
-| Relationship kind | Line sample | Arrow | Notation |
-| --- | --- | --- | --- |
-| `sync` | `────▶` solid | `normal`, filled | Synchronous call (solid, filled arrow) |
-| `async` | `····▷` dotted | `open` | Asynchronous message (dotted, open arrow) |
-| `data-flow` | `----<` dashed | `crow` | Data flow (dashed, crow arrow) |
+The [generated relationship key](../themes/demerzel/relationship-key.md) lists
+line patterns, arrows, and notation names directly from the theme mapping.
+The same generated data drives the rendered overlay and text alternatives.
 
 Samples are text equivalents; renderer arrows use LikeC4's actual arrow shapes.
 Every rendered view includes element notation and the relationship key, including

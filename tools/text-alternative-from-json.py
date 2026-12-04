@@ -8,7 +8,7 @@ The alternative is generated from the model, not hand-written:
   - for dynamic views, numbered steps in `view.flow` order
 
 Usage:
-  python3 text-alternative-from-json.py generated/export/likec4.json
+  python3 text-alternative-from-json.py .generated/likec4.json [output.md] [theme-map.json]
 """
 from __future__ import annotations
 
@@ -46,7 +46,10 @@ def rel_line(edge: dict, prefix: str = "-") -> str:
     return f"{prefix} `{edge['source']}` → `{edge['target']}` [{kind}, {line}, {head}]: {label}"
 
 
-def view_text(view: dict) -> str:
+DEFAULT_THEME = Path(__file__).resolve().parents[1] / "themes/demerzel/theme-map.json"
+
+
+def view_text(view: dict, theme: dict) -> str:
     lines = [f"# {view.get('title') or view['id']}", ""]
     desc = txt(view.get("description"))
     if desc:
@@ -76,12 +79,24 @@ def view_text(view: dict) -> str:
             lines.append(rel_line(e))
     if view.get("notation"):
         lines += ["", "## Legend", ""]
+        # One entry per meaning, retaining all the shapes used for that notation.
+        notations = {}
         for n in (view["notation"].get("nodes") or []):
-            lines.append(f"- {n.get('title')} (shape {n.get('shape')}, kind {', '.join(n.get('kinds') or [])})")
-    lines += ["", "## Relationship key", "",
-              "- `────▶` Synchronous call (solid, filled arrow).",
-              "- `····▷` Asynchronous message (dotted, open arrow).",
-              "- `----<` Data flow (dashed, crow arrow)."]
+            entry = notations.setdefault(n["title"], {"shapes": [], "kinds": []})
+            for key, values in (("shapes", [n.get("shape")]), ("kinds", n.get("kinds") or [])):
+                for value in values:
+                    if value and value not in entry[key]:
+                        entry[key].append(value)
+        for title, entry in notations.items():
+            shapes = ', '.join(entry['shapes'])
+            kinds = ', '.join(entry['kinds'])
+            cue = ""
+            if title == theme["group"]["notation"]:
+                cue = f", {theme['group']['border']} group, fill opacity {theme['group']['opacity']}%"
+            lines.append(f"- {title} (shape {shapes}, kind {kinds}{cue})")
+    lines += ["", "## Relationship key", ""]
+    for rel in theme["relationships"].values():
+        lines.append(f"- `{rel['sample']}` {rel['notation']}.")
     lines.append("")
     return "\n".join(lines)
 
@@ -90,12 +105,14 @@ def main() -> int:
     path = Path(sys.argv[1] if len(sys.argv) > 1 else
                 ".generated/likec4.json")
     data = json.loads(path.read_text())
+    theme_path = Path(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_THEME
+    theme = json.loads(theme_path.read_text())
     parts = []
     models = data if isinstance(data, list) else [data]
     for model in models:
         for view in model["views"].values():
             if view.get("nodes"):
-                parts.append(view_text(view))
+                parts.append(view_text(view, theme))
     if not parts:
         raise ValueError("No populated views in JSON export")
     text = "<!-- Generated from LikeC4 JSON. Do not edit. -->\n\n" + "\n".join(parts)

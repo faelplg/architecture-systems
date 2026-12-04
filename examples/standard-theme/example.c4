@@ -66,6 +66,7 @@ views {
       demerzel.taskQueue,
       assistant
     style demerzel {
+      notation 'System or container boundary (dashed group)'
       color boundary
       border dashed
       opacity 15%
