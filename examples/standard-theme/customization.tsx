@@ -25,13 +25,14 @@ const boundaryNotationCss = `
 // The customization slot is used by preview, build, and CLI image export.
 export default defineCustomComponents(({ wrap }) => ({
   LikeC4Diagram: wrap(({ Original, children, style, ...props }) => {
+    const isExport = props.className?.split(' ').includes('likec4-static-view');
     const hasBoundary = props.view.nodes.some(node =>
       node.color === theme.group.color && node.children?.length > 0);
     return (
       <Original
         {...props}
         background="solid"
-        fitViewPadding={{ top: 32, right: 32, bottom: hasBoundary ? 260 : 200, left: 32 }}
+        fitViewPadding={isExport ? props.fitViewPadding : { top: 32, right: 32, bottom: hasBoundary ? 260 : 200, left: 32 }}
         style={{
           ...style,
           background: 'var(--dz-bg)',
@@ -43,7 +44,7 @@ export default defineCustomComponents(({ wrap }) => ({
       >
         <style>{rendererCss + boundaryNotationCss}</style>
         {children}
-        <aside aria-label="Diagram key" style={{
+        <aside className="architecture-diagram-key" aria-label="Diagram key" style={{
           position: 'absolute', bottom: 16, left: 16, zIndex: 10,
           padding: 16, background: theme.legendPanel.hex, color: theme.legendText.hex,
           fontSize: 14, lineHeight: 1.6, pointerEvents: 'none',

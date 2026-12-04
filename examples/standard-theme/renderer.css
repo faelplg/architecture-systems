@@ -5,3 +5,15 @@
   color: var(--dz-text);
   --_compound-color: var(--dz-text);
 }
+
+/* ExportPage uses fitView:false, so padding does not reserve overlay space.
+   The official export script appends the key outside the screenshot instead. */
+[data-testid='export-page'] .architecture-diagram-key,
+.likec4-static-view .architecture-diagram-key {
+  display: none !important;
+}
+
+/* Leave the bottom-right person silhouette clear of description text. */
+.likec4-root [data-likec4-shape='person'] .likec4-element-description {
+  max-width: calc(100% - 120px);
+}
