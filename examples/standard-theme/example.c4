@@ -48,6 +48,11 @@ model {
 }
 
 views {
+  // Browser-shaped containers use the shared shape-specific notation rule.
+  style demerzel.cockpit {
+    notation 'Container (web app)'
+  }
+
   view index {
     title 'Example context - Demerzel'
     description 'Placeholder context view for theme preview. Not production architecture.'
@@ -66,7 +71,7 @@ views {
       demerzel.taskQueue,
       assistant
     style demerzel {
-      notation 'System or container boundary (dashed group)'
+      notation 'System boundary (dashed group)'
       color boundary
       border dashed
       opacity 15%

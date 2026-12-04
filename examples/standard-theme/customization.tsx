@@ -2,6 +2,8 @@ import { defineCustomComponents } from 'likec4/react';
 import theme from '../../themes/demerzel/theme-map.json';
 import '../../tokens/demerzel/tokens.css';
 import rendererCss from './renderer.css?inline';
+import '../../themes/demerzel/notation.css';
+import notationCss from '../../themes/demerzel/notation.css?inline';
 
 function BoundarySample({ width = 64, height = 28 }) {
   return (
@@ -12,15 +14,6 @@ function BoundarySample({ width = 64, height = 28 }) {
     </svg>
   );
 }
-
-// Native notation shapes omit view border/opacity in LikeC4 1.61.1.
-// Match their inherited palette and restore the boundary's mapped treatment.
-const boundaryNotationCss = `
-  [data-likec4-color="${theme.group.color}"] .likec4-element-shape--shapetype_html {
-    border: 2px ${theme.group.border} ${theme.group.stroke.hex};
-    background: color-mix(in srgb, ${theme.group.stroke.hex} ${theme.group.opacity}%, transparent);
-  }
-`;
 
 // The customization slot is used by preview, build, and CLI image export.
 export default defineCustomComponents(({ wrap }) => ({
@@ -42,7 +35,7 @@ export default defineCustomComponents(({ wrap }) => ({
           '--colors-text-dimmed': 'var(--dz-text-muted)',
         }}
       >
-        <style>{rendererCss + boundaryNotationCss}</style>
+        <style>{rendererCss + notationCss}</style>
         {children}
         <aside className="architecture-diagram-key" aria-label="Diagram key" style={{
           position: 'absolute', bottom: 16, left: 16, zIndex: 10,

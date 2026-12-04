@@ -44,16 +44,27 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(root_example['views'], example['views'])
             self.assertEqual(example['project']['styles'], theme['project']['styles'])
             mapping = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+            for published in example['views'].values():
+                entries = published.get('notation', {}).get('nodes', [])
+                titles = [entry['title'] for entry in entries]
+                self.assertLessEqual(titles.count('Container'), 1, published['id'])
+                for entry in entries:
+                    if 'container' in entry['kinds']:
+                        expected = mapping['elements']['container']['shapeNotations'][entry['shape']]
+                        self.assertEqual(entry['title'], expected, published['id'])
             container = example['views']['containers']
             titles = [entry['title'] for entry in container['notation']['nodes']]
             self.assertIn(mapping['group']['notation'], titles)
             self.assertNotIn(mapping['elements']['system']['notation'], titles)
             text = module('text-alternative-from-json').view_text(container, mapping)
             legend = text.split('## Legend')[1].split('## Relationship key')[0]
-            self.assertEqual(legend.count('- Container ('), 1)
-            self.assertIn('shape browser, rectangle', legend)
+            self.assertEqual(legend.count('- Container (shape '), 1)
+            self.assertIn('- Container (web app) (shape browser, kind container)', legend)
+            self.assertIn('- Container (shape rectangle, kind container)', legend)
             self.assertIn(mapping['group']['notation'], legend)
+            self.assertIn('System boundary (dashed group)', legend)
             self.assertIn('dashed group, fill opacity 15%', legend)
+            self.assertNotIn('kind system', legend)
 
     def test_dynamic_relationship_labels_stay_between_elements(self):
         with tempfile.TemporaryDirectory() as tmp:

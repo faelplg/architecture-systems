@@ -118,7 +118,11 @@
       },
       "shape": "rectangle",
       "border": "solid",
-      "notation": "Container"
+      "notation": "Container",
+      "shapeNotations": {
+        "rectangle": "Container",
+        "browser": "Container (web app)"
+      }
     },
     "component": {
       "fill": {
@@ -248,6 +252,6 @@
       "token": "--dz-steel",
       "hex": "#7A9BB8"
     },
-    "notation": "System or container boundary (dashed group)"
+    "notation": "System boundary (dashed group)"
   }
 }

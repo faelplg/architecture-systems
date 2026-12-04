@@ -90,10 +90,11 @@ def view_text(view: dict, theme: dict) -> str:
         for title, entry in notations.items():
             shapes = ', '.join(entry['shapes'])
             kinds = ', '.join(entry['kinds'])
-            cue = ""
             if title == theme["group"]["notation"]:
-                cue = f", {theme['group']['border']} group, fill opacity {theme['group']['opacity']}%"
-            lines.append(f"- {title} (shape {shapes}, kind {kinds}{cue})")
+                detail = f"{theme['group']['border']} group, fill opacity {theme['group']['opacity']}%"
+            else:
+                detail = f"kind {kinds}"
+            lines.append(f"- {title} (shape {shapes}, {detail})")
     lines += ["", "## Relationship key", ""]
     for rel in theme["relationships"].values():
         lines.append(f"- `{rel['sample']}` {rel['notation']}.")

@@ -51,11 +51,12 @@ Placeholder container view for theme preview.
 
 ## Legend
 
-- Container (shape browser, rectangle, kind container)
+- Container (web app) (shape browser, kind container)
 - Person - human actor (shape person, kind person)
 - Queue (pipe) (shape queue, kind queue)
+- Container (shape rectangle, kind container)
 - External system (dashed outline) (shape rectangle, kind external-system)
-- System or container boundary (dashed group) (shape rectangle, kind system, dashed group, fill opacity 15%)
+- System boundary (dashed group) (shape rectangle, dashed group, fill opacity 15%)
 - Datastore (cylinder) (shape storage, kind datastore)
 
 ## Relationship key
@@ -84,8 +85,9 @@ Placeholder use case. Numbered steps exist only to demonstrate the text alternat
 
 ## Legend
 
-- Container (shape browser, rectangle, kind container)
+- Container (web app) (shape browser, kind container)
 - Person - human actor (shape person, kind person)
+- Container (shape rectangle, kind container)
 - Datastore (cylinder) (shape storage, kind datastore)
 
 ## Relationship key
