@@ -1,0 +1,110 @@
+/* Demerzel design tokens snapshot.
+   Source: faelplg/design-systems main, demerzel-design-system/brand/tokens.css
+   Fetched via cursor-github get_file_contents on 2026-12-04 (America/Sao_Paulo).
+   Commit referenced by earlier audit: 2c636f284accf4118c8f25646856f8c988b9f02c (#99).
+   --dz-crimson is still #E0384F on main; the pending failed-protan proposal
+   lifts it to #F34A5E. Generators must apply that override when measuring
+   the architecture-systems theme, and must resolve tokens rather than
+   hardcoding hex in the theme source. */
+
+/* Demerzel design tokens. Primitives live only in this file; components and
+   the page use the semantic tokens below. Dark only. */
+:root {
+  color-scheme: dark;
+
+  /* Primitives: ground and text */
+  --dz-abyss: #05070F;
+  --dz-deep: #0B1430;
+  --dz-parchment: #E9E6DD;
+
+  /* Primitives: graphite ramp, interpolated between the two ends */
+  --dz-graphite-1: #1A1F2B;
+  --dz-graphite-2: #363B48;
+  --dz-graphite-3: #525866;
+  --dz-graphite-4: #6E7483;
+  --dz-graphite-5: #8A90A0;
+
+  /* Primitives: Dominion pigment (the robot's body) */
+  --dz-dominion-1: #1E2F7A;
+  --dz-dominion-2: #3D7BFF;
+  --dz-dominion-3: #5FD4E6;
+  --dz-dominion-4: #EAF6FF;
+
+  /* Primitives: Radiant pigment (the return) */
+  --dz-radiant-1: #8A4A1C;
+  --dz-radiant-2: #E8B65A;
+  --dz-radiant-3: #F6DFA0;
+  --dz-radiant-4: #FFF4DA;
+
+  /* Primitives: state pigments with no ramp */
+  --dz-ember: #FF7A45;
+  --dz-violet: #8B6FE0;
+  --dz-crimson: #E0384F;
+  /* Steel: the idle state only. Dominion 1 stays the robot's body and is too
+     dark to read as a mark on the grounds (under 3:1). */
+  --dz-steel: #7A9BB8;
+
+  /* Semantic: surfaces and text */
+  --dz-bg: var(--dz-abyss);
+  --dz-bg-raised: var(--dz-deep);
+  --dz-surface: var(--dz-graphite-1);
+  --dz-border: var(--dz-graphite-2);
+  --dz-text: var(--dz-parchment);
+  --dz-text-muted: var(--dz-graphite-5);
+  --dz-accent: var(--dz-dominion-3);
+
+  /* Semantic: states. A state color always appears with the written state
+     name and the state's glyph, and reads at 3:1 or more on --dz-bg,
+     --dz-bg-raised and --dz-surface (test/states.test.mjs). */
+  --dz-state-working: var(--dz-dominion-3);
+  --dz-state-blocked: var(--dz-ember);
+  --dz-state-idle: var(--dz-steel);
+  --dz-state-unknown: var(--dz-violet);
+  --dz-state-lost: var(--dz-graphite-4);
+  --dz-state-report: var(--dz-radiant-2);
+  --dz-state-launching: var(--dz-dominion-2);
+  --dz-state-failed: var(--dz-crimson);
+  --dz-state-collected: var(--dz-radiant-3);
+
+  /* Semantic: the color of an idle mote on the robot. It stays Dominion 1, as
+     the robot looked before idle got its own steel: the figure is unchanged,
+     and only the marks beside a written state read --dz-state-idle. */
+  --dz-mote-idle: var(--dz-dominion-1);
+
+  /* Semantic: the robot body ramp, read by robot.js through getComputedStyle */
+  --dz-robot-ramp-1: var(--dz-dominion-1);
+  --dz-robot-ramp-2: var(--dz-dominion-2);
+  --dz-robot-ramp-3: var(--dz-dominion-3);
+  --dz-robot-ramp-4: var(--dz-dominion-4);
+
+  /* Semantic: pigments as gradients, so components never name a primitive */
+  --dz-pigment-dominion: linear-gradient(90deg, var(--dz-dominion-1), var(--dz-dominion-2), var(--dz-dominion-3), var(--dz-dominion-4));
+  --dz-pigment-radiant: linear-gradient(90deg, var(--dz-radiant-1), var(--dz-radiant-2), var(--dz-radiant-3), var(--dz-radiant-4));
+
+  /* Semantic: cockpit panels. Dark glass over the ground, hairline frames,
+     corner brackets and small uppercase labels. */
+  --dz-panel-bg: color-mix(in srgb, var(--dz-abyss) 74%, transparent);
+  --dz-panel-border: color-mix(in srgb, var(--dz-graphite-2) 75%, transparent);
+  --dz-hairline: color-mix(in srgb, var(--dz-graphite-2) 50%, transparent);
+  --dz-bracket: color-mix(in srgb, var(--dz-parchment) 55%, transparent);
+  --dz-grid: color-mix(in srgb, var(--dz-graphite-2) 22%, transparent);
+  --dz-label: var(--dz-graphite-5);
+
+  /* Semantic: exit codes of the CLI, as SPEC section 4 defines them:
+     0 ok, 1 findings or a pending state, 2 a refusal with no effect. */
+  --dz-exit-ok: var(--dz-dominion-3);
+  --dz-exit-pending: var(--dz-radiant-2);
+  --dz-exit-refused: var(--dz-crimson);
+
+  /* Motion: read by CSS and by robot.js through getComputedStyle */
+  --dz-dur-fast: 150ms;
+  --dz-dur-base: 300ms;
+  --dz-dur-slow: 1200ms;
+  --dz-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --dz-ease-in-out: cubic-bezier(.65, 0, .35, 1);
+
+  /* Type */
+  --dz-font-display: 'Instrument Serif', 'Times New Roman', serif;
+  --dz-font-text: 'Instrument Sans', system-ui, sans-serif;
+  --dz-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+}

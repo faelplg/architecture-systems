@@ -1,0 +1,7 @@
+/* LikeC4 1.61.1 fades group borders along with the fill. Keep the measured
+   steel stroke opaque while preserving the DSL's 15% fill wash. */
+.likec4-root .likec4-compound-node[data-likec4-color='boundary'] {
+  border-color: var(--dz-steel) !important;
+  color: var(--dz-text);
+  --_compound-color: var(--dz-text);
+}

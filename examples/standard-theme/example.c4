@@ -1,0 +1,84 @@
+// Throwaway example model for theme preview only.
+// Placeholder names, not a real architecture or real people.
+// Theme specimen only. Decisions: ADR-0001 and ADR-0002 in docs/adr/.
+
+model {
+  operator = person 'Operator' {
+    description 'Example human operator. Placeholder, not a real person.'
+  }
+
+  demerzel = system 'Demerzel' {
+    description 'Example system of interest for the architecture-systems pilot.'
+
+    cockpit = container 'Cockpit' {
+      description 'Example monitoring interface container.'
+      style {
+        shape browser
+      }
+
+      statusBoard = component 'Status board' {
+        description 'Example component that renders agent state.'
+      }
+    }
+
+    collector = container 'Collector' {
+      description 'Example telemetry collector container.'
+    }
+
+    eventLog = datastore 'Event log' {
+      description 'Example datastore of telemetry events.'
+    }
+
+    taskQueue = queue 'Task queue' {
+      description 'Example queue of work items.'
+    }
+
+    cockpit .sync collector 'requests status'
+    collector .data-flow eventLog 'reads events'
+    cockpit .async taskQueue 'enqueues a run'
+  }
+
+  assistant = external-system 'External assistant' {
+    description 'Example external system. Placeholder dependency.'
+    technology 'External'
+  }
+
+  operator .sync cockpit 'opens the cockpit'
+  collector .async assistant 'asks for a summary'
+}
+
+views {
+  view index {
+    title 'Example context - Demerzel'
+    description 'Placeholder context view for theme preview. Not production architecture.'
+    include operator, demerzel, assistant
+  }
+
+  view containers {
+    title 'Example containers - Demerzel'
+    description 'Placeholder container view for theme preview.'
+    include
+      operator,
+      demerzel,
+      demerzel.cockpit,
+      demerzel.collector,
+      demerzel.eventLog,
+      demerzel.taskQueue,
+      assistant
+    style demerzel {
+      color boundary
+      border dashed
+      opacity 15%
+    }
+  }
+
+  dynamic view uc_dmz_01 {
+    title 'UC-DMZ-01 Example: operator reads status'
+    description 'Placeholder use case. Numbered steps exist only to demonstrate the text alternative.'
+
+    operator .sync cockpit 'opens the cockpit'
+    cockpit .sync collector 'requests current status'
+    collector .data-flow eventLog 'reads latest events'
+    collector .sync cockpit 'returns status'
+  }
+}

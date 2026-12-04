@@ -1,0 +1,9 @@
+node_modules/
+.generated/
+.likec4/
+dist/
+*.png
+.DS_Store
+
+/likec4.json
+__pycache__/
