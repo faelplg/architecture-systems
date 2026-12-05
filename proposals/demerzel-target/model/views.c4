@@ -23,7 +23,7 @@ views {
     include verifier -> demerzel with {
       title 'Proposed: records a verdict on a collected task'
     }
-    autoLayout LeftRight 180 100
+    autoLayout LeftRight 220 100
   }
 
   view target_containers {
@@ -56,7 +56,7 @@ views {
       border dashed
       opacity 15%
     }
-    autoLayout LeftRight 220 100
+    autoLayout LeftRight 260 120
   }
 
   view diff_index {
@@ -73,7 +73,7 @@ views {
     include verifier -> demerzel with {
       title 'New · ADR-0003: records a verdict on a collected task'
     }
-    autoLayout LeftRight 180 100
+    autoLayout LeftRight 220 100
   }
 
   view diff_containers {
@@ -104,6 +104,6 @@ views {
       border dashed
       opacity 15%
     }
-    autoLayout LeftRight 220 100
+    autoLayout LeftRight 260 120
   }
 }

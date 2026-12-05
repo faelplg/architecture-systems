@@ -205,6 +205,33 @@ class PngExportTests(unittest.TestCase):
         self.assertEqual(out['index'], [[None, None]] * 4)
         self.assertEqual(out['labels'], ['Proposed: t', 'b', 'Changed · ADR-0003: a → b', 'Removed · ADR-0004: t'])
 
+    def test_simulated_copies_keep_luminance_and_follow_vienot(self):
+        spec = importlib.util.spec_from_file_location('simulate', ROOT / 'tools/simulate-png.py')
+        sim = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sim)
+        contrast = sim.CONTRAST
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'view.png'
+            colours = ((233, 230, 221), (5, 7, 15), (139, 111, 224))
+            PNG.write_png(source, 3, 1, b''.join(bytes((*c, 255)) for c in colours))
+            gray = PNG.read_png(sim.simulate(source, 'gray'))[2]
+            protan = PNG.read_png(sim.simulate(source, 'protanopia'))[2]
+            self.assertTrue((Path(tmp) / 'view-gray.png').is_file())
+            self.assertTrue((Path(tmp) / 'view-protan.png').is_file())
+            for index, colour in enumerate(colours):
+                hex_colour = '#%02X%02X%02X' % colour
+                pixel = gray[index * 4:index * 4 + 4]
+                self.assertEqual(pixel[0], pixel[1])
+                self.assertEqual(pixel[1], pixel[2])
+                self.assertAlmostEqual(contrast.lum_linear([sim.LINEAR[pixel[0]]] * 3),
+                                       contrast.lum_hex(hex_colour), delta=0.005)
+                expected = contrast.simulate('protanopia', hex_colour)
+                for channel in range(3):
+                    self.assertAlmostEqual(sim.LINEAR[protan[index * 4 + channel]], expected[channel], delta=0.01)
+            PNG.write_png(source, 1, 1, bytes((1, 2, 3, 0)))
+            with self.assertRaisesRegex(ValueError, 'not opaque'):
+                sim.simulate(source, 'gray')
+
 
 if __name__ == '__main__':
     unittest.main()

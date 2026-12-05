@@ -109,6 +109,46 @@ class PipelineTests(unittest.TestCase):
                                   and top < node['y'] + node['height'] and bottom > node['y'])
                     self.assertFalse(intersects, f"{edge['id']} label covers {node['id']}")
 
+    def test_proposal_labels_clear_nodes_frames_and_other_labels(self):
+        # AC7. Leaf boxes include the in-node badge. A group frame's interior is
+        # free space, but its border band is a line a label must not sit on.
+        band, pad = 4, 4
+
+        def hit(a, b):
+            return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'layout.json'
+            subprocess.run(
+                [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json',
+                 'proposals/demerzel-target', '--pretty', '-o', str(output)],
+                cwd=ROOT, check=True, capture_output=True)
+            models = json.loads(output.read_text())
+            model = models[0] if isinstance(models, list) else models
+        published = [v for vid, v in model['views'].items() if vid.startswith(('target_', 'diff_'))]
+        self.assertEqual(len(published), 4)
+        for view in published:
+            obstacles = []
+            for node in view['nodes']:
+                x, y, w, h = node['x'], node['y'], node['width'], node['height']
+                if node.get('children'):
+                    obstacles += [(f"frame {node['id']}", box) for box in (
+                        (x - band, y - band, x + w + band, y + band),
+                        (x - band, y + h - band, x + w + band, y + h + band),
+                        (x - band, y - band, x + band, y + h + band),
+                        (x + w - band, y - band, x + w + band, y + h + band))]
+                else:
+                    obstacles.append((node['id'], (x, y, x + w, y + h)))
+            labels = []
+            for edge in view['edges']:
+                b = edge.get('labelBBox')
+                self.assertIsNotNone(b, f"{view['id']} {edge['id']} has no label")
+                box = (b['x'] - pad, b['y'] - pad, b['x'] + b['width'] + pad, b['y'] + b['height'] + pad)
+                for name, other in obstacles + labels:
+                    self.assertFalse(hit(box, other),
+                                     f"{view['id']}: label {edge['source']} -> {edge['target']} covers {name}")
+                labels.append((f"label {edge['source']} -> {edge['target']}", box))
+
     def test_generator_records_the_actual_token_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             tokens = Path(tmp) / 'alternate-tokens.css'
