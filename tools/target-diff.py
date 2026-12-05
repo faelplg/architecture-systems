@@ -132,18 +132,38 @@ def item_status(item: dict, ident: str, problems: list[str]) -> tuple[str | None
     return status, adr
 
 
+def normalized(value) -> str:
+    return " ".join(str(value or "").split())
+
+
+def change_text_problem(change: str) -> str | None:
+    """A change text states `was → becomes`: one U+2192 with words on both sides."""
+    parts = change.split("→")
+    if len(parts) != 2:
+        return "must contain exactly one → (U+2192) between the was and becomes parts"
+    before, after = (normalized(part) for part in parts)
+    if not re.search(r"\w", before) or not re.search(r"\w", after):
+        return "needs a non-empty was part and becomes part on both sides of →"
+    if before == after:
+        return "states the same text on both sides of →"
+    return None
+
+
 def changed_metadata(item: dict, ident: str, current_value, problems: list[str]) -> str | None:
     meta = item.get("metadata") or {}
-    missing = [key for key in ("field", "was", "becomes", "change") if not meta.get(key)]
+    missing = [key for key in ("field", "was", "becomes", "change") if not normalized(meta.get(key))]
     if missing:
         problems.append(f"{ident} is changed but lacks metadata {', '.join(missing)}")
         return None
     if meta["was"] != current_value:
         problems.append(f"{ident} metadata was {meta['was']!r} differs from the current {meta['field']} {current_value!r}")
-    if meta["was"] == meta["becomes"]:
-        problems.append(f"{ident} is changed but was equals becomes")
-    if "→" not in meta["change"]:
-        problems.append(f"{ident} change text must state was → becomes with U+2192: {meta['change']!r}")
+    if normalized(meta["becomes"]) == normalized(meta["was"]):
+        problems.append(f"{ident} is changed but becomes does not differ from was")
+    if normalized(meta["becomes"]) == normalized(current_value):
+        problems.append(f"{ident} is changed but becomes equals the current {meta['field']}")
+    problem = change_text_problem(meta["change"])
+    if problem:
+        problems.append(f"{ident} change text {meta['change']!r} {problem}")
     return meta["change"]
 
 
@@ -312,14 +332,21 @@ def check_views(current: dict, target: dict, words: dict) -> list[str]:
             meta = element.get("metadata") or {}
             if mode == "target" and status == "removed":
                 problems.append(f"{vid}: removed element {element['id']} must not appear in a target view")
+            if mode == "target" and status == "changed" and meta.get("field") in ("title", "technology", "description"):
+                # A target view projects the target state: the changed field shows becomes.
+                shown = text_of(node.get(meta["field"]))
+                if shown != meta.get("becomes"):
+                    problems.append(
+                        f"{vid}: changed element {element['id']} shows {meta['field']} {shown!r}; "
+                        f"a target view must show its becomes value {meta.get('becomes')!r}")
             for field in ("title", "technology", "description"):
                 shown = text_of(node.get(field))
                 model_value = element_value(element, field)
+                if mode == "target" and status == "changed" and field == meta.get("field"):
+                    continue
                 if shown == model_value or (shown is None and not model_value):
                     if mode == "diff" and status == "changed" and field == "description":
                         problems.append(f"{vid}: changed element {element['id']} lacks its change line in the description")
-                    continue
-                if status == "changed" and field == meta.get("field") and mode == "target" and shown == meta.get("becomes"):
                     continue
                 if status == "changed" and field == "description" and mode == "diff" and shown == meta.get("change"):
                     continue
@@ -417,6 +444,12 @@ def attach_views(items: list[dict], target: dict) -> list[str]:
     for item in items:
         if not item["views"]:
             problems.append(f"{item['id']} is marked {item['status']} but no published view shows it")
+            continue
+        modes = {view_mode(vid) for vid in item["views"]}
+        if "diff" not in modes:
+            problems.append(f"{item['id']} is marked {item['status']} but no diff_* view shows it")
+        if item["status"] in ("new", "changed") and "target" not in modes:
+            problems.append(f"{item['id']} is marked {item['status']} but no target_* view shows its target state")
     return problems
 
 
@@ -485,18 +518,25 @@ def build(proposal: Path) -> tuple[dict, list[str], dict, dict]:
     return classification_document(items, baseline), problems, current, target
 
 
+def shown_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def check_all(proposal: Path) -> list[str]:
     document, problems, current, target = build(proposal)
     problems += check_views(current, target, load_words())
-    sources = {p.relative_to(ROOT).as_posix(): p.read_text()
+    sources = {shown_path(p): p.read_text()
                for p in sorted(proposal.rglob("*.c4"))
                if not p.is_symlink() and "current" not in p.relative_to(proposal).parts}
     problems += check_colours(sources)
     committed = proposal / "generated/diff-classification.json"
     if not committed.is_file():
-        problems.append(f"missing {committed.relative_to(ROOT)}; run classify")
+        problems.append(f"missing {shown_path(committed)}; run classify")
     elif json.loads(committed.read_text()) != document:
-        problems.append(f"{committed.relative_to(ROOT)} differs from a fresh classification; run classify")
+        problems.append(f"{shown_path(committed)} differs from a fresh classification; run classify")
     return problems
 
 

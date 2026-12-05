@@ -113,7 +113,7 @@ class ClassificationTests(unittest.TestCase):
         problems = problems_of(*pair(mutate))
         self.assertTrue(any('s.a is tagged new but exists' in p for p in problems), problems)
         self.assertTrue(any('(sync) is tagged new but exists' in p for p in problems), problems)
-        self.assertTrue(any('was equals becomes' in p for p in problems), problems)
+        self.assertTrue(any('becomes does not differ from was' in p for p in problems), problems)
 
     def test_changed_metadata_must_match_the_current_value(self):
         def mutate(target):
@@ -126,6 +126,27 @@ class ClassificationTests(unittest.TestCase):
         self.assertTrue(any("differs from the current description 'old text'" in p for p in problems), problems)
         self.assertTrue(any('U+2192' in p for p in problems), problems)
         self.assertTrue(any('lacks metadata was, becomes, change' in p for p in problems), problems)
+
+    def test_change_text_needs_words_on_both_sides_of_the_arrow(self):
+        for change, reason in (('→', 'non-empty was part'), (' → new', 'non-empty was part'),
+                               ('old →  ', 'non-empty was part'), ('- → .', 'non-empty was part'),
+                               ('old → new → newer', 'exactly one'), ('same → same', 'same text'),
+                               ('old -> new', 'exactly one')):
+            with self.subTest(change=change):
+                def mutate(target):
+                    target['elements']['s.b'].update(tags=['changed', 'adr-0003'],
+                                                     metadata=dict(CHANGED, change=change))
+                problems = problems_of(*pair(mutate))
+                self.assertTrue(any('change text' in p and reason in p for p in problems), problems)
+
+    def test_changed_needs_a_real_difference_from_the_current_value(self):
+        def mutate(target):
+            target['elements']['s.b'].update(
+                tags=['changed', 'adr-0003'],
+                metadata={'field': 'description', 'was': 'old text', 'becomes': ' old   text ', 'change': 'a → b'})
+        problems = problems_of(*pair(mutate))
+        self.assertTrue(any('becomes does not differ from was' in p for p in problems), problems)
+        self.assertTrue(any('becomes equals the current description' in p for p in problems), problems)
 
     def test_model_level_difference_without_a_mark_fails(self):
         def mutate(target):
@@ -216,6 +237,29 @@ class ViewCheckTests(unittest.TestCase):
     def test_consistent_views_pass(self):
         self.assertEqual(TD.check_views(*self.models(self.good_views()), WORDS), [])
 
+    def test_changed_items_must_project_becomes_in_target_views(self):
+        views = self.good_views()
+        views[0]['nodes'][1]['description'] = {'txt': 'old text'}
+        views[0]['edges'][1]['label'] = 'reads'
+        problems = TD.check_views(*self.models(views), WORDS)
+        self.assertTrue(any("changed element s.b shows description 'old text'" in p
+                            and "becomes value 'new text'" in p for p in problems), problems)
+        self.assertTrue(any("target_x: edge s.a -> s.b label 'reads', expected 'reads and writes'" in p
+                            for p in problems), problems)
+        views[0]['nodes'][1].pop('description')
+        problems = TD.check_views(*self.models(views), WORDS)
+        self.assertTrue(any('changed element s.b shows description None' in p for p in problems), problems)
+
+    def test_marked_items_need_both_a_target_and_a_diff_view(self):
+        current, target = self.models(self.good_views())
+        target['views']['target_x']['nodes'] = [n for n in target['views']['target_x']['nodes'] if n['id'] != 's.b']
+        target['views']['target_x']['edges'] = []
+        items, _ = TD.classify(current, target)
+        problems = TD.attach_views(items, target)
+        self.assertTrue(any(p.startswith('s.b ') and 'no target_* view' in p for p in problems), problems)
+        self.assertTrue(any('`s.c` → `s.a` (sync)' in p and 'no target_* view' in p for p in problems), problems)
+        self.assertFalse(any('`p` → `s.a` (sync)' in p for p in problems), problems)
+
     def test_wrong_or_missing_prefixes_fail(self):
         views = self.good_views()
         views[0]['edges'][0]['label'] = 'calls'
@@ -274,6 +318,28 @@ class ViewCheckTests(unittest.TestCase):
     def test_both_kinds_of_published_view_are_required(self):
         problems = TD.check_views(*self.models(self.good_views()[:1]), WORDS)
         self.assertIn('no diff_* view is published', problems)
+
+
+class ProposalMutationTests(unittest.TestCase):
+    """End to end on a copy of the real proposal: a reverted target view must fail."""
+
+    def test_reverting_a_changed_description_in_the_target_view_fails(self):
+        import shutil
+        source = ROOT / 'proposals/demerzel-target'
+        with tempfile.TemporaryDirectory() as tmp:
+            proposal = Path(tmp) / 'demerzel-target'
+            shutil.copytree(source, proposal, symlinks=False)
+            views = proposal / 'model/views.c4'
+            text = views.read_text()
+            start = text.index('view target_containers {')
+            head, tail = text[:start], text[start:]
+            becomes = ('Return reports live in task worktrees. Task records also hold verdicts against the '
+                       "collected digest and harness-reported usage.'")
+            self.assertIn(becomes, tail)
+            views.write_text(head + tail.replace(becomes, "Return reports live in task worktrees.'", 1))
+            problems = TD.check_all(proposal)
+        self.assertTrue(any('target_containers: changed element demerzel.registryStore shows description' in p
+                            for p in problems), problems)
 
 
 class TextAlternativeTests(unittest.TestCase):
