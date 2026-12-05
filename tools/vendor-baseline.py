@@ -56,6 +56,13 @@ def pinned_bytes(root: Path, baseline: dict) -> bytes:
     return result.stdout
 
 
+def shown(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -64,17 +71,17 @@ def check(proposal: Path, demerzel_root: str | None) -> list[str]:
     baseline = load_baseline(proposal)
     vendored = proposal / baseline["vendoredPath"]
     if not vendored.is_file():
-        return [f"missing vendored model {vendored.relative_to(ROOT)}"]
+        return [f"missing vendored model {shown(vendored)}"]
     data = vendored.read_bytes()
     problems = []
     if sha256(data) != baseline["sha256"]:
         problems.append(
-            f"{vendored.relative_to(ROOT)} sha256 {sha256(data)} differs from baseline.json "
+            f"{shown(vendored)} sha256 {sha256(data)} differs from baseline.json "
             f"{baseline['sha256']}; the vendored copy must stay byte-identical")
     if demerzel_root:
         if pinned_bytes(Path(demerzel_root), baseline) != data:
             problems.append(
-                f"{vendored.relative_to(ROOT)} differs from {baseline['path']} at "
+                f"{shown(vendored)} differs from {baseline['path']} at "
                 f"{baseline['commit'][:7]} in DEMERZEL_ROOT")
     return problems
 
@@ -102,7 +109,7 @@ def main(argv: list[str]) -> int:
                 print("--write needs DEMERZEL_ROOT", file=sys.stderr)
                 return 2
             path = write(proposal, demerzel_root)
-            print(f"Wrote {path.relative_to(ROOT)}")
+            print(f"Wrote {shown(path)}")
             return 0
         problems = check(proposal, demerzel_root)
     except (OSError, ValueError, RuntimeError) as exc:
