@@ -276,6 +276,57 @@ class ViewCheckTests(unittest.TestCase):
         self.assertIn('no diff_* view is published', problems)
 
 
+class TextAlternativeTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('text_alt', ROOT / 'tools/text-alternative-from-json.py')
+        self.text = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.text)
+        self.theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        current, self.target = ViewCheckTests().models(ViewCheckTests().good_views())
+        for vid, v in self.target['views'].items():
+            v['title'] = vid
+            v['notation'] = {'nodes': []}
+            for n in v['nodes']:
+                n.update(kind='container', shape='rectangle')
+
+    def render(self, vid, adr_dir=None, out_dir=None, with_model=True):
+        view = self.target['views'][vid]
+        if not with_model:
+            return self.text.view_text(view, self.theme)
+        return self.text.view_text(view, self.theme, self.target, adr_dir, out_dir)
+
+    def test_diff_section_lists_new_removed_changed_with_adr_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            adr = Path(tmp) / 'adr'
+            adr.mkdir()
+            for number in ('0002', '0003', '0004'):
+                (adr / f'adr-{number}-x.md').write_text('# ADR\n')
+            out = Path(tmp) / 'generated'
+            text = self.render('diff_x', adr, out)
+        section = text.split('## Diff\n\n')[1].split('\n\n')[0].splitlines()
+        self.assertEqual(section, [
+            '- New: `s.c` (container) - s.c. [ADR-0002](../adr/adr-0002-x.md)',
+            '- New: `s.c` → `s.a` (sync) - calls. [ADR-0002](../adr/adr-0002-x.md)',
+            '- Removed: `p` → `s.a` (sync) - uses. [ADR-0004](../adr/adr-0004-x.md)',
+            '- Changed: `s.a` → `s.b` (data-flow) - reads → reads and writes. [ADR-0003](../adr/adr-0003-x.md)',
+            '- Changed: `s.b` (datastore) - old → new. [ADR-0003](../adr/adr-0003-x.md)',
+        ])
+        self.assertIn('### Proposal marks', text)
+        self.assertIn(self.theme['diff']['notation']['removed'], text)
+
+    def test_proposed_section_lists_new_items_only(self):
+        text = self.render('target_x')
+        section = text.split('## Proposed\n\n')[1].split('\n\n')[0].splitlines()
+        self.assertEqual(section, ['- Proposed: `s.c` (container) - s.c. ADR-0002',
+                                   '- Proposed: `s.c` → `s.a` (sync) - calls. ADR-0002'])
+        self.assertNotIn(self.theme['diff']['notation']['removed'], text)
+
+    def test_without_proposal_options_output_has_no_proposal_blocks(self):
+        text = self.render('diff_x', with_model=False)
+        for marker in ('## Diff', '## Proposed', '### Proposal marks'):
+            self.assertNotIn(marker, text)
+
+
 class VendorBaselineTests(unittest.TestCase):
     def test_offline_check_fails_when_the_vendored_copy_changes(self):
         spec = importlib.util.spec_from_file_location('vendor_baseline', ROOT / 'tools/vendor-baseline.py')

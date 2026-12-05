@@ -313,11 +313,11 @@ function addDiffBlock(map) {
       targetLabel: '{word}: {text}',
     },
     notation: {
-      unchanged: 'Unchanged: ordinary kind outline, no badge',
-      proposed: 'Proposed: solid inner ring and Proposed badge; relations start with "Proposed:"',
-      new: 'New: solid inner ring and badge "New · ADR-nnnn"',
-      removed: 'Removed: dashed outline, hatched, struck-through title, badge "Removed · ADR-nnnn"; stays in the view',
-      changed: 'Changed: single outline, badge "Changed · ADR-nnnn" and a was → becomes line',
+      unchanged: 'Unchanged: kind outline only, no badge and no label prefix',
+      proposed: 'Proposed: solid inner ring and badge "Proposed"; relation labels start with "Proposed:"',
+      new: 'New: solid inner ring and badge "New · ADR-nnnn"; relation labels start with "New · ADR-nnnn:"',
+      removed: 'Removed: dashed outline, hatched fill, struck-through title and badge "Removed · ADR-nnnn"; relation labels start with "Removed · ADR-nnnn:"',
+      changed: 'Changed: kind outline only, badge "Changed · ADR-nnnn" and a was → becomes line; relation labels start with "Changed · ADR-nnnn:"',
     },
   };
 }

@@ -5,8 +5,9 @@
   "scripts": {
     "generate": "node tools/generate-theme.mjs --tokens tokens/demerzel/tokens.css --out themes/demerzel",
     "generate:text": "likec4 export json examples/standard-theme --pretty --skip-layout -o .generated/likec4.json && python3 tools/text-alternative-from-json.py .generated/likec4.json examples/standard-theme/text-alternatives.md",
+    "generate:text:proposal": "likec4 export json proposals/demerzel-target --pretty --skip-layout -o .generated/proposal.json && python3 tools/text-alternative-from-json.py .generated/proposal.json proposals/demerzel-target/generated/text-alternatives.md --views-prefix target_,diff_ --adr-dir proposals/demerzel-target/adr > /dev/null && python3 tools/target-diff.py classify",
     "check": "bun run generate && git diff --exit-code -- themes/demerzel && python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map.json && python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map-light.json && likec4 validate examples/standard-theme && bun run generate:text && git diff --exit-code -- examples/standard-theme/text-alternatives.md && bun run check:proposal && bun run test",
-    "check:proposal": "python3 tools/vendor-baseline.py --check && likec4 validate proposals/demerzel-target && python3 tools/target-diff.py validate-current",
+    "check:proposal": "python3 tools/vendor-baseline.py --check && likec4 validate proposals/demerzel-target && python3 tools/target-diff.py validate-current && bun run generate:text:proposal && git diff --exit-code -- proposals/demerzel-target/generated && python3 tools/target-diff.py check",
     "preview": "likec4 start examples/standard-theme",
     "test": "python3 -m unittest discover -s tools -p \"test_*.py\" && node --test tools/showcase/facts.test.mjs tools/showcase/markdown.test.mjs tools/showcase/target-size.test.mjs tools/showcase/links.test.mjs tools/showcase/plate-zoom.test.mjs tools/showcase/fonts.test.mjs",
     "export:png": "node tools/export-png.mjs",

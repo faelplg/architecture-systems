@@ -9,10 +9,19 @@ The alternative is generated from the model, not hand-written:
 
 Usage:
   python3 text-alternative-from-json.py .generated/likec4.json [output.md] [theme-map.json]
+      [--views-prefix target_,diff_ --adr-dir proposals/<name>/adr]
+
+With --views-prefix, only views whose id starts with a listed prefix are
+written. Proposal views gain a `## Proposed` section (target_* views, New items)
+or a `## Diff` section (diff_* views, New, Removed and Changed items with ADR
+links), derived from model tags and metadata through tools/target-diff.py, and a
+proposal-marks block in the legend. Without the flags the output is unchanged.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -50,9 +59,80 @@ def rel_line(edge: dict, prefix: str = "-") -> str:
 
 
 DEFAULT_THEME = Path(__file__).resolve().parents[1] / "themes/demerzel/theme-map.json"
+_TARGET_DIFF = None
 
 
-def view_text(view: dict, theme: dict) -> str:
+def target_diff():
+    """tools/target-diff.py owns the edge status rule and the identifiers."""
+    global _TARGET_DIFF
+    if _TARGET_DIFF is None:
+        spec = importlib.util.spec_from_file_location(
+            "target_diff", Path(__file__).resolve().parent / "target-diff.py")
+        _TARGET_DIFF = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_TARGET_DIFF)
+    return _TARGET_DIFF
+
+
+def adr_link(adr: str, adr_dir: Path | None, out_dir: Path | None) -> str:
+    if adr_dir is None:
+        return adr
+    files = sorted(adr_dir.glob(f"adr-{adr.split('-')[1]}-*.md"))
+    if len(files) != 1:
+        raise ValueError(f"{adr} needs exactly one file in {adr_dir}")
+    target = os.path.relpath(files[0], out_dir) if out_dir else files[0].as_posix()
+    return f"[{adr}]({Path(target).as_posix()})"
+
+
+def proposal_lines(view: dict, model: dict, theme: dict, adr_dir: Path | None, out_dir: Path | None) -> list[str]:
+    """`## Proposed` (target_*: New only) or `## Diff` (diff_*: New, Removed, Changed)."""
+    td = target_diff()
+    mode = td.view_mode(view["id"])
+    words = theme["diff"]["words"]
+    tm = td.Model(model)
+    entries = []
+    for node in view.get("nodes") or []:
+        element = tm.elements.get(node.get("modelRef") or node["id"])
+        if not element:
+            continue
+        status, adr = td.relation_status(element)
+        if status:
+            text = element.get("title")
+            if status == "changed":
+                text = (element.get("metadata") or {}).get("change")
+            entries.append((status, f"`{element['id']}` ({element.get('kind')})", text, adr))
+    shown, problems = td.shown_relations(view, tm)
+    if problems:
+        raise ValueError("; ".join(problems))
+    for rid, status in shown.items():
+        rel = tm.relations[rid]
+        if not status:
+            continue
+        _, adr = td.relation_status(rel)
+        text = (rel.get("metadata") or {}).get("change") if status == "changed" else rel.get("title")
+        ident = td.relation_ident(td.endpoint(rel["source"]), td.endpoint(rel["target"]), rel.get("kind"))
+        entries.append((status, ident, text, adr))
+    if mode == "target":
+        entries = [e for e in entries if e[0] == "new"]
+    order = {status: index for index, status in enumerate(td.STATUSES)}
+    entries = sorted(set(entries), key=lambda e: (order[e[0]], e[1]))
+    heading = "## Proposed" if mode == "target" else "## Diff"
+    lines = ["", heading, ""]
+    if not entries:
+        lines.append("- None.")
+    for status, ident, text, adr in entries:
+        word = words["proposed"] if mode == "target" else words[status]
+        lines.append(f"- {word}: {ident} - {text}. {adr_link(adr, adr_dir, out_dir)}")
+    return lines
+
+
+def proposal_legend(view: dict, theme: dict) -> list[str]:
+    mode = target_diff().view_mode(view["id"])
+    keys = ("unchanged", "proposed") if mode == "target" else ("unchanged", "new", "removed", "changed")
+    return ["", "### Proposal marks", ""] + [f"- {theme['diff']['notation'][key]}." for key in keys]
+
+
+def view_text(view: dict, theme: dict, model: dict | None = None,
+              adr_dir: Path | None = None, out_dir: Path | None = None) -> str:
     lines = [f"# {view.get('title') or view['id']}", ""]
     desc = txt(view.get("description"))
     if desc:
@@ -80,6 +160,9 @@ def view_text(view: dict, theme: dict) -> str:
         lines += ["", "## Relationships", ""]
         for e in view.get("edges") or []:
             lines.append(rel_line(e))
+    proposal = model is not None and target_diff().view_mode(view["id"]) is not None
+    if proposal:
+        lines += proposal_lines(view, model, theme, adr_dir, out_dir)
     if view.get("notation"):
         lines += ["", "## Legend", ""]
         # One entry per meaning, retaining all the shapes used for that notation.
@@ -113,6 +196,8 @@ def view_text(view: dict, theme: dict) -> str:
             else:
                 detail = f"kind {kinds}"
             lines.append(f"- {title} (shape {shapes}, {detail})")
+    if proposal:
+        lines += proposal_legend(view, theme)
     lines += ["", "## Relationship key", ""]
     for rel in theme["relationships"].values():
         lines.append(f"- `{rel['sample']}` {rel['notation']}.")
@@ -120,22 +205,44 @@ def view_text(view: dict, theme: dict) -> str:
     return "\n".join(lines)
 
 
+def parse_args(argv: list[str]) -> tuple[list[str], dict]:
+    positional, options = [], {}
+    i = 0
+    while i < len(argv):
+        if argv[i] in ("--views-prefix", "--adr-dir"):
+            if i + 1 >= len(argv):
+                raise ValueError(f"{argv[i]} needs a value")
+            options[argv[i]] = argv[i + 1]
+            i += 2
+        else:
+            positional.append(argv[i])
+            i += 1
+    return positional, options
+
+
 def main() -> int:
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else
-                ".generated/likec4.json")
+    args, options = parse_args(sys.argv[1:])
+    path = Path(args[0] if args else ".generated/likec4.json")
     data = json.loads(path.read_text())
-    theme_path = Path(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_THEME
+    theme_path = Path(args[2]) if len(args) > 2 else DEFAULT_THEME
     theme = json.loads(theme_path.read_text())
+    out = Path(args[1]) if len(args) > 1 else path.parent / "text-alternatives.md"
+    prefixes = tuple(p for p in options.get("--views-prefix", "").split(",") if p)
+    adr_dir = Path(options["--adr-dir"]) if "--adr-dir" in options else None
     parts = []
     models = data if isinstance(data, list) else [data]
     for model in models:
         for view in model["views"].values():
+            if prefixes and not view["id"].startswith(prefixes):
+                continue
             if view.get("nodes"):
-                parts.append(view_text(view, theme))
+                if prefixes:
+                    parts.append(view_text(view, theme, model, adr_dir, out.parent))
+                else:
+                    parts.append(view_text(view, theme))
     if not parts:
         raise ValueError("No populated views in JSON export")
     text = "<!-- Generated from LikeC4 JSON. Do not edit. -->\n\n" + "\n".join(parts)
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else path.parent / "text-alternatives.md"
     out.write_text(text)
     print(text)
     print(f"\n# wrote {out}", file=sys.stderr)
