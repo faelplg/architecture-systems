@@ -105,13 +105,39 @@ and Part 5 marks. Until then, if that folder exists, the build omits the
 section and logs a notice; it does not fail, so #5 never waits on this site.
 ADRs under `proposals/<id>-target/adr/` already join the Decisions page.
 
+## Plates and the side index
+
+Each plate shows the official export at Fit (the frame width), captioned
+"Overview. Zoom in to read labels". A Zoom group offers Fit, 50% and 100% of
+the export's natural width as `aria-pressed` buttons whose label also says
+"(current)". At build time
+[`tools/showcase/png-bbox.mjs`](../tools/showcase/png-bbox.mjs) finds the box of
+pixels that differ from the canvas colour (above the appended key strip) and
+stores it on the image as `data-content-x/y/width/height`; on 50% or 100% the
+frame scrolls to that box (its left-middle when wider than the frame, its
+centre otherwise) and recentres on resize. The geometry lives in
+`tools/showcase/assets/zoom.js` and is unit tested. Below 768 CSS px the text
+alternative moves above the zoom row and the plate, in DOM order, because it
+is the primary reading path on a phone; the default stays Fit.
+
+The side index is a `details.side-nav` disclosure, open in the HTML so it is a
+plain list without the script. The script closes it at 900 CSS px and below,
+where it sits above the page heading behind a 44 px "On this page" summary, and
+keeps it open from 901 CSS px, where the summary is hidden and the list is
+sticky.
+
 ## Accessibility
 
 `bun run test:a11y` serves `site/` on a loopback port and, in one Chromium run,
 scans the landscape and the Demerzel map at 375 and 1280 CSS px with axe-core
 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`), checks every link and
 button for a 24 by 24 CSS px target or the inline or spacing exception, and
-checks 320 CSS px reflow. It then runs the theme contrast command. Pass `--all`
+checks 320 CSS px reflow. It also asserts the behaviour above: the side index
+is closed at 375 and 768 with the map heading above 350 px at 375, and open,
+sticky and summary-less at 901 and 1280; on the containers plate and on
+UC-DMZ-03, Fit is current by default, 50% and 100% move `aria-pressed` and the
+"(current)" label, and each zoom leaves the frame on the stored content box;
+at 375 the text alternative comes before the plate. It then runs the theme contrast command. Pass `--all`
 (`node tools/showcase/a11y.mjs --all`) to scan the sibling pages too.
 
 Documented two-dimensional scroll regions: the story map, diagram plates and

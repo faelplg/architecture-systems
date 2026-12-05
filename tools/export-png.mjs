@@ -155,7 +155,9 @@ export async function exportReviewPngs(options) {
       const raw = findPng(rawDirectory, view.id);
       if (!raw) throw new Error(`LikeC4 did not export ${view.id}.png`);
       // Width from IHDR; the Python post-step validates the complete PNG.
-      const width = readFileSync(raw).readUInt32BE(16);
+      const header = readFileSync(raw);
+      const width = header.readUInt32BE(16);
+      const diagramHeight = header.readUInt32BE(20);
       const labels = boundaryLabels(view, theme);
       const page = await browser.newPage({ viewport: { width, height: 1024 }, deviceScaleFactor: 1 });
       const strip = join(temporary, `${view.id}-key.png`);
@@ -170,7 +172,8 @@ export async function exportReviewPngs(options) {
       run('python3', [python, raw, destination, '--theme', options.theme, '--append', strip]);
       // Independent re-read after the post-step. Never report unchecked output.
       run('python3', [python, destination, '--check']);
-      written.push({ id: view.id, path: destination, boundaries: labels });
+      // diagramHeight: rows of the LikeC4 image above the appended key strip.
+      written.push({ id: view.id, path: destination, boundaries: labels, diagramHeight });
       console.log(`${view.id}: generated key in appended strip; boundaries=${JSON.stringify(labels)}`);
     }
     console.log(`Review PNGs: ${output}`);

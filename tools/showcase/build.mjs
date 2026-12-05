@@ -17,6 +17,7 @@ import {
 } from './markdown.mjs';
 import { exportReviewPngs } from '../export-png.mjs';
 import { classifyHref } from './links.mjs';
+import { pngContentBox } from './png-bbox.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteDir = join(root, 'site');
@@ -74,7 +75,9 @@ function page({ path, title, description, current, theme, side, body, product, t
   const depth = path.split('/').length - 1;
   const up = '../'.repeat(depth);
   const nav = NAV.map(item => `<li><a href="${up}${item.href}"${item.key === current ? ' aria-current="page"' : ''}>${item.label}</a></li>`).join('');
-  const sideHtml = side ? `<aside class="side" aria-label="${e(side.label)}"><p class="side-title">${e(side.title)}</p>${side.html}</aside>` : '';
+  // Open by default, so without JS the index is always a visible list; site.js
+  // closes it on narrow screens and keeps it open from 901px.
+  const sideHtml = side ? `<aside class="side" aria-label="${e(side.label)}"><details class="side-nav" open><summary>On this page</summary><p class="side-title">${e(side.title)}</p>${side.html}</details></aside>` : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -84,6 +87,7 @@ function page({ path, title, description, current, theme, side, body, product, t
 <meta name="description" content="${e(description)}">
 ${tokens.map(file => `<link rel="stylesheet" href="${up}assets/${file}">`).join('\n')}
 <link rel="stylesheet" href="${up}assets/site.css">
+<script src="${up}assets/zoom.js" defer></script>
 <script src="${up}assets/site.js" defer></script>
 </head>
 <body class="${theme}">
@@ -191,20 +195,25 @@ function sourceTable(md) {
 
 function plate(product, view, altBody, plateInfo, prefix) {
   const altId = `${view.id}-text`;
-  const { width, height } = plateInfo;
+  const { width, height, box } = plateInfo;
+  const plateId = `${view.id}-plate`;
+  const zoom = [['fit', 'Fit'], ['50', '50%'], ['100', '100%']].map(([mode, label]) =>
+    `<button type="button" data-zoom="${mode}" data-label="${label}" aria-pressed="${mode === 'fit'}" aria-controls="${e(plateId)}">${label}${mode === 'fit' ? ' (current)' : ''}</button>`).join('');
   return `<section class="plate-block" id="${e(view.id)}" data-likec4-view="${e(view.id)}" aria-labelledby="${e(view.id)}-title">
   <div class="plate-head">
     <p class="label">LikeC4 official export · view <code>${e(view.id)}</code></p>
     <h3 id="${e(view.id)}-title">${e(view.title)}</h3>
+    <p class="plate-caption">Overview. Zoom in to read labels</p>
     <p>${e(txt(view.description))}</p>
   </div>
   <div class="plate-tools">
-    <button type="button" data-zoom aria-pressed="false" aria-controls="${e(view.id)}-plate" hidden>Zoom in</button>
+    <div class="zoom" role="group" aria-label="Zoom" data-zoom-group data-plate="${e(plateId)}">${zoom}</div>
     <a href="${prefix}plates/${e(view.id)}.png">Open the full-size export</a>
     <a href="#${e(altId)}">Read the text alternative</a>
   </div>
-  <div class="plate" id="${e(view.id)}-plate" tabindex="0" role="region" aria-label="${e(view.title)} diagram, scrollable">
+  <div class="plate" id="${e(plateId)}" tabindex="0" role="region" aria-label="${e(view.title)} diagram, scrollable">
     <img src="${prefix}plates/${e(view.id)}.png" width="${width}" height="${height}" loading="lazy" decoding="async"
+      data-content-x="${box.x}" data-content-y="${box.y}" data-content-width="${box.width}" data-content-height="${box.height}"
       alt="Official LikeC4 export of the ${e(view.title)} view with element notation and relationship key. The generated text alternative follows."
       aria-describedby="${e(altId)}">
   </div>
@@ -647,7 +656,11 @@ export async function build() {
       theme: join(source.checkout, product.prose.themeMap), views: viewIds,
     });
     if (written.length !== viewIds.length) throw new Error(`${product.id}: expected ${viewIds.length} plates, got ${written.length}`);
-    const plates = new Map(written.map(item => [item.id, pngSize(item.path)]));
+    // Content box of the diagram (rows above the appended key strip), for zoom scrolling.
+    const canvas = readJson(join(source.checkout, product.prose.themeMap)).canvas.hex;
+    const plates = new Map(written.map(item => [item.id, {
+      ...pngSize(item.path), box: pngContentBox(item.path, canvas, { maxY: item.diagramHeight }),
+    }]));
     for (const id of product.views.components.concat(cases.map(item => item.viewId))) {
       // The use-case page sits one level deeper and links ../plates/.
       if (!plates.has(id)) throw new Error(`${product.id}: missing plate ${id}`);
@@ -661,7 +674,7 @@ export async function build() {
   write(join(siteDir, 'decisions', 'index.html'), buildDecisions(adrs, primary));
   write(join(siteDir, 'guide', 'index.html'), buildGuide(primary));
   write(join(siteDir, 'index.html'), buildLandscape(products, sources));
-  for (const asset of ['site.css', 'site.js']) {
+  for (const asset of ['site.css', 'zoom.js', 'site.js']) {
     copyFileSync(join(root, 'tools/showcase/assets', asset), join(siteDir, 'assets', asset));
   }
   console.log(`[showcase] wrote ${relative(root, siteDir)}/ from ${current.map(item => `${item.repo}@${item.ref.slice(0, 7)}`).join(', ')}`);

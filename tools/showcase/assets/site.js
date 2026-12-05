@@ -24,19 +24,83 @@
     targets.forEach(target => observer.observe(target));
   }
 
-  // Plates: optional zoom to half of the export's natural width.
-  for (const button of document.querySelectorAll('button[data-zoom]')) {
-    const plate = document.getElementById(button.getAttribute('aria-controls'));
+  // Side index: a disclosure that is open without JS. Closed at 900px and
+  // below, open (summary hidden by CSS, list sticky) from 901px.
+  const narrowIndex = window.matchMedia('(max-width: 900px)');
+  const syncIndex = () => {
+    for (const details of document.querySelectorAll('details.side-nav')) details.open = !narrowIndex.matches;
+  };
+  syncIndex();
+  narrowIndex.addEventListener('change', syncIndex);
+
+  // Plates: Fit, 50% and 100% of the export's natural width. When zoomed, the
+  // frame scrolls to the diagram content box computed at build time.
+  const zoomGroups = [];
+  for (const group of document.querySelectorAll('[data-zoom-group]')) {
+    const plate = document.getElementById(group.dataset.plate);
     const image = plate?.querySelector('img');
-    if (!plate || !image) continue;
-    button.hidden = false;
-    plate.style.setProperty('--zoom-width', `${Math.round(Number(image.getAttribute('width')) / 2)}px`);
-    button.addEventListener('click', () => {
-      const on = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(on));
-      plate.classList.toggle('zoomed', on);
-    });
+    if (!image) continue;
+    const buttons = [...group.querySelectorAll('button[data-zoom]')];
+    const natural = Number(image.getAttribute('width'));
+    const box = {
+      x: Number(image.dataset.contentX), y: Number(image.dataset.contentY),
+      width: Number(image.dataset.contentWidth), height: Number(image.dataset.contentHeight),
+    };
+    const state = { mode: 'fit' };
+    const recentre = () => {
+      if (state.mode === 'fit') return;
+      const target = window.showcaseZoom.scrollTarget({
+        box,
+        scale: image.getBoundingClientRect().width / natural,
+        offset: { x: image.offsetLeft, y: image.offsetTop },
+        frame: { width: plate.clientWidth, height: plate.clientHeight },
+        max: { left: plate.scrollWidth - plate.clientWidth, top: plate.scrollHeight - plate.clientHeight },
+      });
+      plate.scrollLeft = target.left;
+      plate.scrollTop = target.top;
+    };
+    const apply = mode => {
+      state.mode = mode;
+      for (const button of buttons) {
+        const current = button.dataset.zoom === mode;
+        button.setAttribute('aria-pressed', String(current));
+        button.textContent = current ? `${button.dataset.label} (current)` : button.dataset.label;
+      }
+      if (mode === 'fit') {
+        plate.classList.remove('zoomed');
+        plate.style.removeProperty('--zoom-width');
+        plate.scrollLeft = 0;
+        plate.scrollTop = 0;
+      } else {
+        plate.style.setProperty('--zoom-width', `${window.showcaseZoom.zoomWidth(mode, natural)}px`);
+        plate.classList.add('zoomed');
+        recentre();
+      }
+    };
+    for (const button of buttons) button.addEventListener('click', () => apply(button.dataset.zoom));
+    zoomGroups.push(recentre);
   }
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => zoomGroups.forEach(recentre => recentre()));
+  });
+
+  // Below 768px the text alternative is the primary reading path: move it
+  // above the zoom row and the plate, in DOM (so tab and reading order) too.
+  const narrowPlate = window.matchMedia('(max-width: 767px)');
+  const syncPlates = () => {
+    for (const block of document.querySelectorAll('.plate-block')) {
+      const alt = block.querySelector(':scope > .alt');
+      const tools = block.querySelector(':scope > .plate-tools');
+      const plate = block.querySelector(':scope > .plate');
+      if (!alt || !tools || !plate) continue;
+      if (narrowPlate.matches) block.insertBefore(alt, tools);
+      else plate.after(alt);
+    }
+  };
+  syncPlates();
+  narrowPlate.addEventListener('change', syncPlates);
 
   // Use-case flows: Previous / Next and Left / Right arrow keys, only while
   // focus is inside that flow. No auto-play.

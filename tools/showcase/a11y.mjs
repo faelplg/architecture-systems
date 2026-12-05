@@ -5,6 +5,10 @@
  *  - SC 2.5.8 target size: 24 x 24 CSS px, or the inline / spacing exceptions;
  *  - SC 1.4.10 reflow at 320 CSS px: no page-level horizontal overflow. The story
  *    map, diagram plates and data tables are documented 2D scroll regions.
+ *  - Behaviour: the side index is a disclosure, closed at 375 and 768 and open,
+ *    sticky and summary-less at 901 and 1280, with the map H1 on the first screen
+ *    at 375; plates switch Fit / 50% / 100% with a written current state and
+ *    scroll to the diagram content; below 768 the text alternative precedes the plate.
  * Usage: bun run test:a11y [--all]   (--all also scans the sibling pages)
  */
 import { chromium } from 'playwright';
@@ -63,6 +67,136 @@ function reflowReport() {
   return { overflow, offenders, missing };
 }
 
+/** Runs in the page: state of the side-index disclosure. */
+function indexState() {
+  const details = document.querySelector('aside.side details.side-nav');
+  const all = [...document.querySelectorAll('aside.side a[href^="#"]')];
+  if (!details) return { exists: false };
+  const inside = [...details.querySelectorAll('a[href^="#"]')];
+  const summary = details.querySelector(':scope > summary');
+  const summaryBox = summary.getBoundingClientRect();
+  return {
+    exists: true,
+    open: details.open,
+    links: inside.length,
+    allInside: all.length === inside.length && all.every(link => details.contains(link)),
+    targets: inside.every(link => document.getElementById(decodeURIComponent(link.hash.slice(1)))),
+    summaryDisplay: getComputedStyle(summary).display,
+    summaryHeight: summaryBox.height,
+    linksVisible: inside.every(link => link.getBoundingClientRect().height > 0),
+    sidePosition: getComputedStyle(document.querySelector('aside.side')).position,
+    h1Top: document.querySelector('main h1').getBoundingClientRect().top,
+  };
+}
+
+async function checkIndex(browser, url, problems) {
+  for (const width of [375, 768, 901, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 812 } });
+    const page = await context.newPage();
+    await page.goto(`${url}demerzel/index.html`, { waitUntil: 'load' });
+    const state = await page.evaluate(indexState);
+    const fail = message => problems.push(`demerzel/index.html @${width}: side index ${message}`);
+    if (!state.exists) {
+      fail('is not a details.side-nav disclosure');
+    } else {
+      if (!state.links || !state.allInside || !state.targets) fail('does not hold every in-page link with a target');
+      if (width <= 900) {
+        if (state.open) fail('is open after load; expected closed below 901px');
+        if (state.summaryDisplay === 'none' || state.summaryHeight < 44) fail(`summary not visible at 44px (${state.summaryHeight}px)`);
+        if (width === 375 && state.h1Top >= 350) fail(`pushes the H1 to y=${Math.round(state.h1Top)} (need < 350)`);
+      } else {
+        if (!state.open) fail('is closed; expected open from 901px');
+        if (state.summaryDisplay !== 'none') fail('summary is displayed from 901px');
+        if (!state.linksVisible) fail('list is not fully visible');
+        if (state.sidePosition !== 'sticky') fail(`side is ${state.sidePosition}, not sticky`);
+      }
+    }
+    console.log(`demerzel/index.html @${width}px: side index ${state.open ? 'open' : 'closed'}, ${state.links} links, H1 y=${Math.round(state.h1Top)}`);
+    await context.close();
+  }
+}
+
+/** Runs in the page: plate geometry for one plate-block id. */
+function plateState(id) {
+  const block = document.getElementById(id);
+  const plate = block.querySelector('.plate');
+  const image = plate.querySelector('img');
+  const alt = block.querySelector('.alt');
+  const buttons = [...block.querySelectorAll('[data-zoom-group] button')].map(button => ({
+    mode: button.dataset.zoom, pressed: button.getAttribute('aria-pressed'), text: button.textContent.trim(),
+    height: button.getBoundingClientRect().height,
+  }));
+  const scale = image.getBoundingClientRect().width / Number(image.getAttribute('width'));
+  const box = ['x', 'y', 'width', 'height'].map(key => Number(image.dataset[`content${key[0].toUpperCase()}${key.slice(1)}`]));
+  const left = image.offsetLeft + box[0] * scale;
+  const top = image.offsetTop + box[1] * scale;
+  const width = box[2] * scale;
+  const height = box[3] * scale;
+  const maxLeft = plate.scrollWidth - plate.clientWidth;
+  const maxTop = plate.scrollHeight - plate.clientHeight;
+  const clamp = (value, max) => Math.min(Math.max(value, 0), Math.max(max, 0));
+  // Independent restatement of the rule: the content's vertical middle is
+  // centred; horizontally its left edge (24px margin) when wider than the
+  // frame, else its centre. Both clamped to the scroll range.
+  const wantLeft = clamp(width > plate.clientWidth ? left - 24 : left + width / 2 - plate.clientWidth / 2, maxLeft);
+  const wantTop = clamp(top + height / 2 - plate.clientHeight / 2, maxTop);
+  return {
+    buttons, scale,
+    group: Boolean(block.querySelector('[data-zoom-group][role="group"][aria-label="Zoom"]')),
+    scroll: { left: plate.scrollLeft, top: plate.scrollTop },
+    onContent: Math.abs(plate.scrollLeft - wantLeft) <= 2 && Math.abs(plate.scrollTop - wantTop) <= 2,
+    want: { left: Math.round(wantLeft), top: Math.round(wantTop) },
+    contentCssBox: { left: Math.round(left), top: Math.round(top), width: Math.round(width), height: Math.round(height) },
+    altAbovePlate: alt.getBoundingClientRect().top < plate.getBoundingClientRect().top,
+    altBeforePlateInDom: Boolean(alt.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING),
+  };
+}
+
+async function checkPlates(browser, url, problems) {
+  const plates = [['demerzel/index.html', 'containers'], ['demerzel/use-cases/index.html', 'uc_dmz_03']];
+  for (const [path, id] of plates) {
+    for (const width of [375, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 812 } });
+      const page = await context.newPage();
+      await page.goto(url + path, { waitUntil: 'load' });
+      const where = `${path} #${id} @${width}`;
+      const expectCurrent = (state, mode) => {
+        for (const button of state.buttons) {
+          const current = button.mode === mode;
+          if ((button.pressed === 'true') !== current) problems.push(`${where}: aria-pressed on ${button.mode} is ${button.pressed} with ${mode} current`);
+          if (button.text.includes('(current)') !== current) problems.push(`${where}: label "${button.text}" with ${mode} current`);
+          if (button.height < 24) problems.push(`${where}: ${button.mode} button is ${button.height}px tall`);
+        }
+      };
+      let state = await page.evaluate(plateState, id);
+      if (!state.group || state.buttons.map(button => button.mode).join() !== 'fit,50,100') {
+        problems.push(`${where}: no Zoom group with Fit, 50% and 100%`);
+      }
+      expectCurrent(state, 'fit');
+      if (width < 768 && (!state.altAbovePlate || !state.altBeforePlateInDom)) {
+        problems.push(`${where}: text alternative is not above the plate in layout and DOM order`);
+      }
+      const report = [`fit scale ${state.scale.toFixed(3)}`];
+      for (const mode of ['50', '100']) {
+        await page.locator(`#${id} [data-zoom="${mode}"]`).click();
+        state = await page.evaluate(plateState, id);
+        expectCurrent(state, mode);
+        if (!state.onContent) {
+          problems.push(`${where}: after ${mode}% the frame is at ${state.scroll.left},${state.scroll.top}, expected ${state.want.left},${state.want.top} on the content`);
+        }
+        if ((state.want.left > 0 || state.want.top > 0) && state.scroll.left === 0 && state.scroll.top === 0) {
+          problems.push(`${where}: after ${mode}% the frame stayed at 0,0`);
+        }
+        report.push(`${mode}% scale ${state.scale.toFixed(3)} scroll ${state.scroll.left},${state.scroll.top}`);
+      }
+      await page.locator(`#${id} [data-zoom="fit"]`).click();
+      expectCurrent(await page.evaluate(plateState, id), 'fit');
+      console.log(`${where}: ${report.join('; ')}`);
+      await context.close();
+    }
+  }
+}
+
 async function main() {
   const pages = process.argv.includes('--all') ? [...PAGES, ...EXTRA] : PAGES;
   const { server, url } = await serve();
@@ -99,6 +233,8 @@ async function main() {
       console.log(`${path} @320px: horizontal overflow ${Math.max(0, reflow.overflow)}px`);
       await context.close();
     }
+    await checkIndex(browser, url, problems);
+    await checkPlates(browser, url, problems);
   } finally {
     await browser.close();
     server.close();
@@ -108,7 +244,7 @@ async function main() {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  console.log(`PASS: ${scans} axe scans (${TAGS.join(', ')}), 24x24 targets, 320px reflow on ${pages.length} page(s)`);
+  console.log(`PASS: ${scans} axe scans (${TAGS.join(', ')}), 24x24 targets, 320px reflow on ${pages.length} page(s); side index and plate zoom behaviour`);
 }
 
 await main();
