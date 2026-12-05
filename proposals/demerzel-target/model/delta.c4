@@ -1,0 +1,68 @@
+// Target delta over the vendored current model (current/model.c4).
+// Proposal only: nothing here is implemented in faelplg/demerzel.
+// Each status tag pairs with exactly one ADR tag; Changed items carry
+// field, was, becomes and change metadata, checked by tools/target-diff.py.
+// Colours come from the generated theme only.
+specification {
+  tag new
+  tag changed
+  tag removed
+  tag adr-0002
+  tag adr-0003
+}
+
+model {
+  extend demerzel {
+    dashboard = container 'Local dashboard' {
+      #new #adr-0002
+      description 'Read-only local view of dispatched tasks, drawn as the particle robot from demerzel status --json.'
+      technology 'Browser / demerzel-design-system robot'
+      style {
+        shape browser
+      }
+    }
+  }
+
+  verifier = person 'Verifier' {
+    #new #adr-0003
+    description 'Independent verification session; records its verdict on a collected task.'
+  }
+
+  owner .sync demerzel.dashboard 'watches dispatched tasks' {
+    #new #adr-0002
+  }
+  demerzel.dashboard .sync demerzel.cli 'reads demerzel status --json on each refresh' {
+    #new #adr-0002
+  }
+  verifier .sync demerzel.cli 'records a verdict on a collected task' {
+    #new #adr-0003
+  }
+
+  extend orchestrator -[sync]-> demerzel.cli 'dispatches, observes, collects and closes' {
+    #changed #adr-0003
+    metadata {
+      field 'title'
+      was 'dispatches, observes, collects and closes'
+      becomes 'dispatches, observes, collects, closes and records verdicts'
+      change 'collects and closes → collects, closes and records verdicts'
+    }
+  }
+  extend demerzel.core -[data-flow]-> demerzel.registryStore 'reads records and reports; atomically records transitions' {
+    #changed #adr-0003
+    metadata {
+      field 'title'
+      was 'reads records and reports; atomically records transitions'
+      becomes 'reads records and reports; atomically records transitions, verdicts and usage'
+      change 'records transitions → records transitions, verdicts and usage'
+    }
+  }
+  extend demerzel.registryStore {
+    #changed #adr-0003
+    metadata {
+      field 'description'
+      was '$XDG_STATE_HOME/demerzel/ or ~/.local/state/demerzel/: projects/<repo>-<path-hash>/tasks, locks, logs and worktrees. Return reports live in task worktrees.'
+      becomes '$XDG_STATE_HOME/demerzel/ or ~/.local/state/demerzel/: projects/<repo>-<path-hash>/tasks, locks, logs and worktrees. Return reports live in task worktrees. Task records also hold verdicts against the collected digest and harness-reported usage.'
+      change 'description: task records → task records with verdicts and usage'
+    }
+  }
+}

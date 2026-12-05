@@ -1,0 +1,109 @@
+// Published proposal views. Only target_* and diff_* views are exported,
+// described and rendered with proposal marks; the vendored current views
+// stay in the project unchanged and unpublished.
+// Label strings repeat delta.c4 metadata; tools/target-diff.py checks them.
+views {
+  style demerzel.dashboard {
+    notation 'Container (web app)'
+  }
+
+  view target_index {
+    title 'Demerzel target context (proposal)'
+    description 'Proposed v1.0 context: the Verifier records verdicts. The dashboard is inside Demerzel; see the containers views.'
+    include owner, orchestrator, verifier, demerzel, herdr, radiant, git, claudeCode, codex
+    exclude owner -> demerzel.dashboard
+    exclude element.tag = #removed
+    exclude * -> * where tag is #removed
+    include demerzel -> git with {
+      title 'reads committed inputs and manages worktrees'
+    }
+    include orchestrator -> demerzel with {
+      title 'dispatches, observes, collects, closes and records verdicts'
+    }
+    include verifier -> demerzel with {
+      title 'Proposed: records a verdict on a collected task'
+    }
+    autoLayout LeftRight 180 100
+  }
+
+  view target_containers {
+    title 'Demerzel target containers (proposal)'
+    description 'Proposed v1.0 containers: read-only local dashboard (ADR-0002), verdicts and usage in the task record (ADR-0003).'
+    include owner, orchestrator, verifier, demerzel, demerzel.cli, demerzel.core, demerzel.herdrBackend, demerzel.radiantIntegration, demerzel.registryStore, demerzel.userConfig, demerzel.dashboard, herdr, radiant, git, claudeCode, codex
+    exclude element.tag = #removed
+    exclude * -> * where tag is #removed
+    include orchestrator -> demerzel.cli with {
+      title 'dispatches, observes, collects, closes and records verdicts'
+    }
+    include demerzel.core -> demerzel.registryStore with {
+      title 'reads records and reports; atomically records transitions, verdicts and usage'
+    }
+    include demerzel.registryStore with {
+      description '$XDG_STATE_HOME/demerzel/ or ~/.local/state/demerzel/: projects/<repo>-<path-hash>/tasks, locks, logs and worktrees. Return reports live in task worktrees. Task records also hold verdicts against the collected digest and harness-reported usage.'
+    }
+    include owner -> demerzel.dashboard with {
+      title 'Proposed: watches dispatched tasks'
+    }
+    include demerzel.dashboard -> demerzel.cli with {
+      title 'Proposed: reads demerzel status --json on each refresh'
+    }
+    include verifier -> demerzel.cli with {
+      title 'Proposed: records a verdict on a collected task'
+    }
+    style demerzel {
+      notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    autoLayout LeftRight 220 100
+  }
+
+  view diff_index {
+    title 'Demerzel context - current vs target diff'
+    description 'Current model plus proposed changes, each marked New, Removed or Changed with its ADR.'
+    include owner, orchestrator, verifier, demerzel, herdr, radiant, git, claudeCode, codex
+    exclude owner -> demerzel.dashboard
+    include demerzel -> git with {
+      title 'reads committed inputs and manages worktrees'
+    }
+    include orchestrator -> demerzel with {
+      title 'Changed · ADR-0003: collects and closes → collects, closes and records verdicts'
+    }
+    include verifier -> demerzel with {
+      title 'New · ADR-0003: records a verdict on a collected task'
+    }
+    autoLayout LeftRight 180 100
+  }
+
+  view diff_containers {
+    title 'Demerzel containers - current vs target diff'
+    description 'Current containers plus proposed changes, each marked New, Removed or Changed with its ADR.'
+    include owner, orchestrator, verifier, demerzel, demerzel.cli, demerzel.core, demerzel.herdrBackend, demerzel.radiantIntegration, demerzel.registryStore, demerzel.userConfig, demerzel.dashboard, herdr, radiant, git, claudeCode, codex
+    include orchestrator -> demerzel.cli with {
+      title 'Changed · ADR-0003: collects and closes → collects, closes and records verdicts'
+    }
+    include demerzel.core -> demerzel.registryStore with {
+      title 'Changed · ADR-0003: records transitions → records transitions, verdicts and usage'
+    }
+    include demerzel.registryStore with {
+      description 'description: task records → task records with verdicts and usage'
+    }
+    include owner -> demerzel.dashboard with {
+      title 'New · ADR-0002: watches dispatched tasks'
+    }
+    include demerzel.dashboard -> demerzel.cli with {
+      title 'New · ADR-0002: reads demerzel status --json on each refresh'
+    }
+    include verifier -> demerzel.cli with {
+      title 'New · ADR-0003: records a verdict on a collected task'
+    }
+    style demerzel {
+      notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    autoLayout LeftRight 220 100
+  }
+}
