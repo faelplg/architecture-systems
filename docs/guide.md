@@ -334,9 +334,10 @@ segment that points into it, and starts on its source; another keeps
 LikeC4 1.61.1 ends an edge path about 10 units before the target box, and its
 8-unit arrowhead leaves about 3 CSS px. The 3px kind outline that follows is
 drawn in the element stroke colour (the canvas colour in dark, `dominion-4` in
-light), so an arrowhead reads as stopping slightly short of the fill. Exports
-are pixel-identical with and without the proposal renderer outside the marked
-nodes; closing that space is a theme decision, not a renderer fix.
+light), so an arrowhead reads as stopping slightly short of the fill. With and
+without the proposal renderer, every edge pixel and node box is identical; the
+renderer changes pixels only inside nodes and on the boundary frame line and
+title. Closing that space is a theme decision, not a renderer fix.
 
 `bun run export:png:proposal` writes opaque dark and light review PNGs of the
 proposal views to `.generated/review/`, named `<view>-<scheme>.png`. It renders
