@@ -1,6 +1,7 @@
 """Regression checks for token resolution, contrast failure, and accessible output."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -148,6 +149,86 @@ class PipelineTests(unittest.TestCase):
                     self.assertFalse(hit(box, other),
                                      f"{view['id']}: label {edge['source']} -> {edge['target']} covers {name}")
                 labels.append((f"label {edge['source']} -> {edge['target']}", box))
+
+    def test_edges_attach_to_their_nodes(self):
+        # Attachment regression next to the label checks. LikeC4 1.61.1 ends
+        # each edge path a few units outside the node box and draws an 8-unit
+        # arrowhead into that space; routing is LikeC4's. Each end must lie
+        # outside its node, close to it, and the end segment must point into it.
+        reach = 12
+
+        def box_hit(x, y, dx, dy, n, limit):
+            for k in range(int(limit * 4) + 1):
+                t = k / 4
+                px, py = x + dx * t, y + dy * t
+                if n['x'] <= px <= n['x'] + n['width'] and n['y'] <= py <= n['y'] + n['height']:
+                    return t
+            return None
+
+        def check_head(view, points, node, label):
+            (ax, ay), (bx, by) = points
+            length = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+            self.assertGreater(length, 0, f"{view['id']} {label} has a zero end segment")
+            ux, uy = (bx - ax) / length, (by - ay) / length
+            inside = node['x'] < bx < node['x'] + node['width'] and node['y'] < by < node['y'] + node['height']
+            self.assertFalse(inside, f"{view['id']}: {label} ends inside {node['id']}, under its arrowhead")
+            gap = box_hit(bx, by, ux, uy, node, reach)
+            self.assertIsNotNone(gap, f"{view['id']}: {label} does not reach {node['id']} within {reach}")
+
+        def check_tail(view, start, node, label):
+            # No arrowhead: the start may sit on or under the node, never away from it.
+            x, y = start
+            dx = max(node['x'] - x, 0, x - node['x'] - node['width'])
+            dy = max(node['y'] - y, 0, y - node['y'] - node['height'])
+            self.assertLessEqual((dx * dx + dy * dy) ** 0.5, 1,
+                                 f"{view['id']}: {label} starts away from {node['id']}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            views = []
+            for project in ('proposals/demerzel-target', 'examples/standard-theme'):
+                output = Path(tmp) / (project.replace('/', '-') + '.json')
+                subprocess.run(
+                    [str(ROOT / 'node_modules/.bin/likec4'), 'export', 'json', project, '--pretty', '-o', str(output)],
+                    cwd=ROOT, check=True, capture_output=True)
+                models = json.loads(output.read_text())
+                for model in (models if isinstance(models, list) else [models]):
+                    views += [v for vid, v in model['views'].items()
+                              if v.get('edges') and (project.startswith('examples') or vid.startswith(('target_', 'diff_')))]
+        self.assertGreaterEqual(len(views), 5)
+        for view in views:
+            nodes = {n['id']: n for n in view['nodes']}
+            for edge in view['edges']:
+                points = [tuple(p) for p in edge['points']]
+                distinct = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
+                self.assertGreaterEqual(len(distinct), 2, f"{view['id']} {edge['id']} has no segment")
+                label = f"{edge['source']} -> {edge['target']}"
+                # A dynamic-view reply (dir back) runs its points from the target
+                # to the source, with the arrowhead at the path start.
+                self.assertIn(edge.get('dir'), (None, 'forward', 'back'), f"{view['id']} {label}")
+                if edge.get('dir') == 'back':
+                    distinct.reverse()
+                check_head(view, (distinct[-2], distinct[-1]), nodes[edge['target']], label)
+                check_tail(view, distinct[0], nodes[edge['source']], label)
+
+    def test_proposal_renderer_never_moves_or_resizes_a_node(self):
+        # The proposal marks draw inside the node; they must not change the box
+        # LikeC4 routes edges to. CSS may only pad the text block or restyle.
+        css = (ROOT / 'tools/proposal-renderer/renderer.css').read_text()
+        css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+        geometry = re.compile(r'(^|[;{\s])(width|height|min-width|min-height|margin[\w-]*|inset|top|left|right|bottom|'
+                              r'transform|translate|scale|zoom|position|border-width|border(?!-color)(?:-\w+)?-width)\s*:')
+        for selector, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+            selector = ' '.join(selector.split())
+            targets_box = re.search(r'(react-flow__node|likec4-element-shape|likec4-compound-node|\[data-likec4-shape[^\]]*\])\s*$',
+                                    selector.split(',')[-1].strip())
+            if targets_box:
+                found = geometry.search(body)
+                self.assertIsNone(found, f"renderer.css sets {found and found.group(2)} on a node box: {selector}")
+        source = (ROOT / 'tools/proposal-renderer/diff-renderer.tsx').read_text()
+        for cue in ('data-proposal-cue="ring"', 'data-proposal-cue="removed"'):
+            block = source[source.index(cue):source.index(cue) + 200]
+            self.assertIn("position: 'absolute'", block, cue)
+            self.assertIn("pointerEvents: 'none'", block, cue)
 
     def test_generator_records_the_actual_token_input(self):
         with tempfile.TemporaryDirectory() as tmp:

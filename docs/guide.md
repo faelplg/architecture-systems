@@ -312,9 +312,12 @@ without editing the product repository. `proposals/<product>-target/` holds:
 comparing the target model with the vendored current model in a temporary
 project, so a mark cannot drift from the models. Its check fails on an untagged
 structural change, a status tag on an unchanged item, a `was` that differs from
-the current value, a missing ADR file, a label or description that differs from
-the declared mark, a Removed item in a target view, an ad-hoc colour, or stale
-generated files. An edge takes the status of its direct relation; a pure
+the current value, a Changed item whose `becomes` equals `was` or the current
+value, a change text without words on both sides of its single `→`, a target
+view that does not show a Changed item's `becomes` value, a marked item missing
+from the diff views (or, for New and Changed, from the target views), a missing
+ADR file, a label or description that differs from the declared mark, a Removed
+item in a target view, an ad-hoc colour, or stale generated files. An edge takes the status of its direct relation; a pure
 roll-up takes the status its relations share, and a roll-up with mixed statuses
 fails, so exclude the lower-level relation from that view.
 
@@ -323,7 +326,17 @@ the vendored current model in a temporary project (and
 `$DEMERZEL_ROOT/docs/architecture` when `DEMERZEL_ROOT` is set), regenerates the
 committed text and classification, and runs the consistency check and tests. A
 layout test keeps every proposal edge label clear of leaf nodes, group frame
-lines and other labels.
+lines and other labels. An attachment test checks that every proposal and
+example edge ends outside its target box and within 12 units of it, on a
+segment that points into it, and starts on its source; another keeps
+`renderer.css` from moving or resizing a node box.
+
+LikeC4 1.61.1 ends an edge path about 10 units before the target box, and its
+8-unit arrowhead leaves about 3 CSS px. The 3px kind outline that follows is
+drawn in the element stroke colour (the canvas colour in dark, `dominion-4` in
+light), so an arrowhead reads as stopping slightly short of the fill. Exports
+are pixel-identical with and without the proposal renderer outside the marked
+nodes; closing that space is a theme decision, not a renderer fix.
 
 `bun run export:png:proposal` writes opaque dark and light review PNGs of the
 proposal views to `.generated/review/`, named `<view>-<scheme>.png`. It renders
