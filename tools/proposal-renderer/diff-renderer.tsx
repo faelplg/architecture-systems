@@ -1,6 +1,11 @@
 import { defineCustomComponents } from 'likec4/react';
-import { badgeText, cueFor, keyRows, viewMode } from './diff-notation.mjs';
+import { adrLinkIndex, adrOf, badgeLinkLabel, badgeText, cueFor, keyRows, viewMode } from './diff-notation.mjs';
 import rendererCss from './renderer.css?inline';
+
+// Each proposal's generated classification maps a marked element to its ADR file.
+const adrLinks = adrLinkIndex(import.meta.glob(
+  '../../proposals/*/generated/diff-classification.json', { eager: true, import: 'default' }));
+const stop = event => event.stopPropagation();
 
 /** Customization for proposal views, bound to one generated theme map.
  * Draws the Part 5 marks in target_* and diff_* views only; every colour
@@ -13,16 +18,30 @@ export function proposalCustomization(theme, notationCss) {
   // on the outline never meet the badge (AC7). Offsets are CSS px.
   const capTop = { storage: 30, cylinder: 30, queue: 12, browser: 24, mobile: 24 };
 
-  function Badge({ text, shape }) {
+  // In the interactive preview the badge is a link to its ADR (Part 5.4): a
+  // real anchor with an accessible name and a target of at least 24x24 CSS px.
+  // It looks the same in a static export, where links are not followed.
+  function Badge({ text, shape, href, adr }) {
     const top = capTop[shape] ?? diff.ring.inset + diff.ring.width + 4;
+    const style = {
+      position: 'absolute', top, right: diff.ring.inset + diff.ring.width + 6, zIndex: 5,
+      boxSizing: 'border-box', minWidth: 24, minHeight: 24,
+      display: 'flex', alignItems: 'center',
+      background: diff.badgeFill.hex, color: diff.badgeText.hex,
+      border: `1px solid ${diff.badgeBorder.hex}`, borderRadius: 3,
+      font: "600 13px/1 'IBM Plex Sans Variable', sans-serif",
+      padding: '5px 8px', whiteSpace: 'nowrap', textDecoration: 'none',
+    };
+    if (!href) {
+      return <div data-proposal-badge="" style={{ ...style, pointerEvents: 'none' }}>{text}</div>;
+    }
     return (
-      <div data-proposal-badge="" style={{
-        position: 'absolute', top, right: diff.ring.inset + diff.ring.width + 6, zIndex: 5, pointerEvents: 'none',
-        background: diff.badgeFill.hex, color: diff.badgeText.hex,
-        border: `1px solid ${diff.badgeBorder.hex}`, borderRadius: 3,
-        font: "600 13px/1 'IBM Plex Sans Variable', sans-serif",
-        padding: '5px 8px', whiteSpace: 'nowrap',
-      }}>{text}</div>
+      <a data-proposal-badge="" href={href} target="_blank" rel="noopener noreferrer"
+        aria-label={badgeLinkLabel(text, adr)} title={badgeLinkLabel(text, adr)}
+        className="nodrag nopan" style={{ ...style, pointerEvents: 'auto', cursor: 'pointer' }}
+        onPointerDown={stop} onMouseDown={stop} onClick={stop} onDoubleClick={stop}>
+        {text}
+      </a>
     );
   }
 
@@ -114,7 +133,8 @@ export function proposalCustomization(theme, notationCss) {
           <Original {...props} />
           {changed && <span data-proposal-changed="" hidden />}
           {cue && <Cue cue={cue} color={data.color} />}
-          {badge && <Badge text={badge} shape={data.shape} />}
+          {badge && <Badge text={badge} shape={data.shape} adr={adrOf(tags)}
+            href={adrLinks[`${data.modelFqn ?? data.id}|${adrOf(tags)}`]} />}
         </>
       );
     }),

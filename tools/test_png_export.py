@@ -205,6 +205,30 @@ class PngExportTests(unittest.TestCase):
         self.assertEqual(out['index'], [[None, None]] * 4)
         self.assertEqual(out['labels'], ['Proposed: t', 'b', 'Changed · ADR-0003: a → b', 'Removed · ADR-0004: t'])
 
+    def test_preview_badges_link_every_marked_element_to_its_adr(self):
+        script = (
+            "import { adrLinkIndex, badgeLinkLabel, REPOSITORY_BLOB } from './tools/proposal-renderer/diff-notation.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const path = '../../proposals/demerzel-target/generated/diff-classification.json';"
+            "const doc = JSON.parse(readFileSync('./proposals/demerzel-target/generated/diff-classification.json', 'utf8'));"
+            "console.log(JSON.stringify({ index: adrLinkIndex({ [path]: doc, 'other/file.json': doc }), base: REPOSITORY_BLOB,"
+            "  labels: [badgeLinkLabel('Proposed', 'ADR-0002'), badgeLinkLabel('New · ADR-0002', 'ADR-0002')],"
+            "  elements: doc.items.filter(i => i.type === 'element').map(i => [i.id, i.adr, i.adrFile]) }));"
+        )
+        out = self.node_json(script)
+        self.assertTrue(out['elements'])
+        expected = {f'{eid}|{adr}': f"{out['base']}proposals/demerzel-target/{adr_file}"
+                    for eid, adr, adr_file in out['elements']}
+        self.assertEqual(out['index'], expected)
+        for url in expected.values():
+            relative = url.removeprefix(out['base'])
+            self.assertTrue((ROOT / relative).is_file(), relative)
+        self.assertEqual(out['labels'], ['Proposed · ADR-0002: open the decision record (new tab)',
+                                         'New · ADR-0002: open the decision record (new tab)'])
+        source = (ROOT / 'tools/proposal-renderer/diff-renderer.tsx').read_text()
+        self.assertIn('<a data-proposal-badge=""', source)
+        self.assertIn('minWidth: 24, minHeight: 24', source)
+
     def test_simulated_copies_keep_luminance_and_follow_vienot(self):
         spec = importlib.util.spec_from_file_location('simulate', ROOT / 'tools/simulate-png.py')
         sim = importlib.util.module_from_spec(spec)

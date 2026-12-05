@@ -70,3 +70,27 @@ export function keyRows(viewId, diff) {
     text: diff.notation[key],
   }));
 }
+
+/** Where a published ADR lives once merged. Preview badges link there. */
+export const REPOSITORY_BLOB = 'https://github.com/faelplg/architecture-systems/blob/main/';
+
+/** `${elementId}|${adr}` -> ADR URL, from each proposal's generated
+ * diff-classification.json (keyed by its path, as import.meta.glob gives it). */
+export function adrLinkIndex(classifications, base = REPOSITORY_BLOB) {
+  const index = {};
+  for (const [path, doc] of Object.entries(classifications ?? {})) {
+    const match = path.match(/proposals\/([^/]+)\/generated\/diff-classification\.json$/);
+    if (!match) continue;
+    for (const item of doc?.items ?? []) {
+      if (item.type !== 'element' || !item.adr || !item.adrFile) continue;
+      index[`${item.id}|${item.adr}`] = `${base}proposals/${match[1]}/${item.adrFile}`;
+    }
+  }
+  return index;
+}
+
+/** Accessible name of a badge link: the visible words plus the ADR it opens. */
+export function badgeLinkLabel(text, adr) {
+  const words = text.includes(adr) ? text : `${text} · ${adr}`;
+  return `${words}: open the decision record (new tab)`;
+}

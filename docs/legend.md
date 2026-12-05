@@ -67,6 +67,8 @@ so New reads as a double solid outline. A dashed outline always means Removed
 Changed item simply shows its target value, and Removed items are absent.
 The badge sits inside the element's top-right corner, so arrowheads that end on
 the outline never meet it. Each ADR id resolves to a file in the proposal's
-`adr/` directory. Proposal views add these rows to the exported key strip and a
+`adr/` directory. In the interactive preview each badge is a link to that ADR,
+with an accessible name and a target of at least 24x24 CSS px at 100% zoom;
+static PNG exports show the same badge text. Proposal views add these rows to the exported key strip and a
 "Proposal marks" block to the generated text alternative, whose `## Proposed`
 or `## Diff` section lists every marked item with its ADR link.
