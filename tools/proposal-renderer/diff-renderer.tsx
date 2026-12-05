@@ -105,10 +105,14 @@ export function proposalCustomization(theme, notationCss) {
       if (!viewMode(viewId)) return <Original {...props} />;
       const badge = badgeText(tags, viewId, diff);
       const cue = cueFor(tags, viewId);
-      if (!badge && !cue) return <Original {...props} />;
+      // A Changed item in a target view shows its full target value: no mark,
+      // but its description must not be clamped away (see renderer.css).
+      const changed = tags.includes('changed');
+      if (!badge && !cue && !changed) return <Original {...props} />;
       return (
         <>
           <Original {...props} />
+          {changed && <span data-proposal-changed="" hidden />}
           {cue && <Cue cue={cue} color={data.color} />}
           {badge && <Badge text={badge} shape={data.shape} />}
         </>

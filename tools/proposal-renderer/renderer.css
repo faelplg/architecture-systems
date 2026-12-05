@@ -40,3 +40,11 @@
 .react-flow__node:has([data-proposal-badge]) :where([data-likec4-shape='browser'], [data-likec4-shape='mobile']) .likec4-element-node-data {
   padding-top: 54px !important;
 }
+
+/* Changed items carry their target or change text in the description; show
+   all of it instead of LikeC4's default line clamp. Size the node in the view
+   so it fits. */
+.react-flow__node:has([data-proposal-changed]) [data-likec4-node-description] {
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+}

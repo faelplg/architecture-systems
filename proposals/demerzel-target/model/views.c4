@@ -50,6 +50,10 @@ views {
     include verifier -> demerzel.cli with {
       title 'Proposed: records a verdict on a collected task'
     }
+    // The target description is longer than the current one; give it room.
+    style demerzel.registryStore {
+      size lg
+    }
     style demerzel {
       notation 'System boundary (dashed group)'
       color boundary
