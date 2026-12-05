@@ -184,6 +184,39 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generator.view_text(view, theme)
 
+    def test_leaf_lookalike_and_leaf_boundary_color_are_not_grouped_in_legend(self):
+        generator = module('text-alternative-from-json')
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        for label, notation in (
+            ('lookalike title', 'Container boundary checker'),
+            ('leaf with boundary color', 'Container boundary'),
+        ):
+            with self.subTest(label=label):
+                view = {
+                    'id': 'leaf_check',
+                    'nodes': [{
+                        'id': 'leaf',
+                        'kind': 'container',
+                        'shape': 'rectangle',
+                        'color': 'boundary',
+                        'title': 'Leaf',
+                        'notation': notation,
+                        'children': [],
+                    }],
+                    'notation': {
+                        'nodes': [{
+                            'title': notation,
+                            'shape': 'rectangle',
+                            'color': 'boundary',
+                            'kinds': ['container'],
+                        }],
+                    },
+                }
+                text = generator.view_text(view, theme)
+                legend = text.split('## Legend')[1].split('## Relationship key')[0]
+                self.assertIn(f'- {notation} (shape rectangle, kind container)', legend)
+                self.assertNotIn('dashed group, fill opacity', legend)
+
 
 if __name__ == '__main__':
     unittest.main()

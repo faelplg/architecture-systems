@@ -13,8 +13,11 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
+
+CONTAINER_BOUNDARY_RE = re.compile(r"^Container boundary(?: \([^()]+\))?$")
 
 
 def txt(value) -> str:
@@ -81,17 +84,22 @@ def view_text(view: dict, theme: dict) -> str:
         lines += ["", "## Legend", ""]
         # One entry per meaning, retaining all the shapes used for that notation.
         notations = {}
-        boundary_titles = {
-            theme["group"]["notation"],
-            theme["group"].get("containerNotation"),
-        }
+        system_boundary = theme["group"]["notation"]
+        container_boundary = theme["group"].get("containerNotation")
+        parent_boundary_titles = set()
+        for node in (view.get("nodes") or []):
+            if not node.get("children"):
+                continue
+            notation = node.get("notation") or ""
+            if (
+                notation == system_boundary
+                or notation == container_boundary
+                or CONTAINER_BOUNDARY_RE.match(notation)
+            ):
+                parent_boundary_titles.add(notation)
         for n in (view["notation"].get("nodes") or []):
             entry = notations.setdefault(n["title"], {"shapes": [], "kinds": [], "is_boundary": False})
-            if (
-                n.get("color") == theme["group"]["color"]
-                or n["title"] in boundary_titles
-                or n["title"].startswith("Container boundary")
-            ):
+            if n["title"] in parent_boundary_titles:
                 entry["is_boundary"] = True
             for key, values in (("shapes", [n.get("shape")]), ("kinds", n.get("kinds") or [])):
                 for value in values:

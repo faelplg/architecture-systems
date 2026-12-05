@@ -11,14 +11,21 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-if (process.argv.length > 3) throw new Error('Usage: bun run export:png [output-directory]');
-const output = resolve(process.argv[2] ?? join(root, '.generated/png'));
 const themePath = join(root, 'themes/demerzel/theme-map.json');
-const theme = JSON.parse(readFileSync(themePath, 'utf8'));
-const fonts = readFileSync(join(root, 'node_modules/likec4/__app__/src/fonts.css'), 'utf8');
-const temporary = mkdtempSync(join(tmpdir(), 'architecture-review-'));
+const fontsPath = join(root, 'node_modules/likec4/__app__/src/fonts.css');
 const likec4 = join(root, 'node_modules/likec4/bin/likec4.mjs');
 const python = join(root, 'tools/flatten-png-background.py');
+
+let cachedTheme;
+let cachedFonts;
+
+function defaultTheme() {
+  return cachedTheme ??= JSON.parse(readFileSync(themePath, 'utf8'));
+}
+
+function defaultFonts() {
+  return cachedFonts ??= readFileSync(fontsPath, 'utf8');
+}
 
 function run(command, args) {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
@@ -31,7 +38,7 @@ function escapeHtml(value) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
 
-export function boundaryLabels(view, themeConfig = theme) {
+export function boundaryLabels(view, themeConfig = defaultTheme()) {
   const labels = [];
   for (const node of view.nodes ?? []) {
     if (node.color === themeConfig.group.color && node.children?.length > 0) {
@@ -45,7 +52,8 @@ export function boundaryLabels(view, themeConfig = theme) {
   return labels;
 }
 
-export function keyHtml(labelsOrHasBoundary, themeConfig = theme) {
+export function keyHtml(labelsOrHasBoundary, themeConfig = defaultTheme()) {
+  const fonts = defaultFonts();
   const labels = Array.isArray(labelsOrHasBoundary)
     ? labelsOrHasBoundary
     : (labelsOrHasBoundary ? [themeConfig.group.notation] : []);
@@ -77,6 +85,7 @@ export function keyHtml(labelsOrHasBoundary, themeConfig = theme) {
 async function main() {
   if (process.argv.length > 3) throw new Error('Usage: bun run export:png [output-directory]');
   const output = resolve(process.argv[2] ?? join(root, '.generated/png'));
+  const theme = defaultTheme();
   const temporary = mkdtempSync(join(tmpdir(), 'architecture-review-'));
   let browser;
   try {
