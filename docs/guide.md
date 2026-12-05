@@ -313,8 +313,10 @@ comparing the target model with the vendored current model in a temporary
 project, so a mark cannot drift from the models. Its check fails on an untagged
 structural change, a status tag on an unchanged item, a `was` that differs from
 the current value, a Changed item whose `becomes` equals `was` or the current
-value, a change text without words on both sides of its single `→`, a target
-view that does not show a Changed item's `becomes` value, a marked item missing
+value, a Changed field other than title, technology, description or shape (a
+kind change cannot be shown in a view), a change text without words on both
+sides of its single `→`, a target view that does not show a Changed item's
+`becomes` value (its shape through a view style), a marked item missing
 from the diff views (or, for New and Changed, from the target views), a missing
 ADR file, a label or description that differs from the declared mark, a Removed
 item in a target view, an ad-hoc colour, or stale generated files. An edge takes the status of its direct relation; a pure

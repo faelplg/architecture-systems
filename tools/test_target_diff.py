@@ -260,6 +260,36 @@ class ViewCheckTests(unittest.TestCase):
         self.assertTrue(any('`s.c` → `s.a` (sync)' in p and 'no target_* view' in p for p in problems), problems)
         self.assertFalse(any('`p` → `s.a` (sync)' in p for p in problems), problems)
 
+    def shape_or_kind_models(self, metadata, target_shape):
+        """s.b marked Changed on a non-text field; the target view shows target_shape."""
+        current, target = self.models(self.good_views())
+        target['elements']['s.b']['metadata'] = metadata
+        views = self.good_views()
+        views[0]['nodes'][1].update(shape=target_shape, description={'txt': 'old text'})
+        views[1]['nodes'][2]['description'] = {'txt': metadata['change']}
+        target['views'] = {v['id']: v for v in views}
+        return current, target
+
+    def test_changed_kind_is_rejected_because_no_view_can_show_it(self):
+        # Critic round 2 counterexample: datastore -> queue with an unchanged target.
+        meta = {'field': 'kind', 'was': 'datastore', 'becomes': 'queue', 'change': 'datastore → queue'}
+        current, target = self.shape_or_kind_models(meta, 'rectangle')
+        problems = TD.classify(current, target)[1]
+        self.assertTrue(any("element s.b changed field 'kind' is not one of" in p
+                            and 'a target view cannot show any other field' in p for p in problems), problems)
+
+    def test_changed_shape_must_be_projected_in_target_views(self):
+        # Critic round 2 counterexample: rectangle -> cylinder with an unchanged target view.
+        meta = {'field': 'shape', 'was': 'rectangle', 'becomes': 'cylinder', 'change': 'rectangle → cylinder'}
+        current, target = self.shape_or_kind_models(meta, 'rectangle')
+        self.assertEqual(TD.classify(current, target)[1], [])
+        problems = TD.check_views(current, target, WORDS)
+        self.assertTrue(any("target_x: changed element s.b shows shape 'rectangle'" in p
+                            and "becomes value 'cylinder'" in p for p in problems), problems)
+        # Projected through a view style, the same declaration passes.
+        current, target = self.shape_or_kind_models(meta, 'cylinder')
+        self.assertEqual([p for p in TD.check_views(current, target, WORDS) if 's.b' in p], [])
+
     def test_wrong_or_missing_prefixes_fail(self):
         views = self.good_views()
         views[0]['edges'][0]['label'] = 'calls'

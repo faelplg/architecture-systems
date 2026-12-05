@@ -43,6 +43,10 @@ STATUSES = ("new", "removed", "changed")
 PUBLISHED_PREFIXES = ("target_", "diff_")
 ADR_TAG = re.compile(r"^adr-(\d{4})$")
 ELEMENT_FIELDS = ("kind", "title", "technology", "description", "shape")
+# Fields a Changed element may declare: exactly those a target view projects
+# (text through the node, shape through a view style). A kind cannot be shown
+# in a view nor changed by extend, so a kind change is not a Changed mark.
+CHANGEABLE_ELEMENT_FIELDS = ("title", "technology", "description", "shape")
 
 
 # Identifiers shared by the classification, the checks and the text alternative.
@@ -85,6 +89,13 @@ def load_words(theme: dict | None = None) -> dict:
 
 def fmt(template: str, **values) -> str:
     return template.format(**values)
+
+
+def node_value(node: dict, field: str):
+    """What a view node shows for a changeable field."""
+    if field == "shape":
+        return node.get("shape")
+    return text_of(node.get(field))
 
 
 def element_value(element: dict, field: str):
@@ -194,8 +205,10 @@ def classify(current: dict, target: dict) -> tuple[list[dict], list[str]]:
                 problems.append(f"element {eid} is tagged new but exists in current")
             elif status == "changed":
                 field = (element.get("metadata") or {}).get("field")
-                if field not in ELEMENT_FIELDS:
-                    problems.append(f"element {eid} changed field {field!r} is not one of {ELEMENT_FIELDS}")
+                if field not in CHANGEABLE_ELEMENT_FIELDS:
+                    problems.append(
+                        f"element {eid} changed field {field!r} is not one of {CHANGEABLE_ELEMENT_FIELDS}; "
+                        "a target view cannot show any other field")
                     entry["change"] = None
                 else:
                     entry["change"] = changed_metadata(element, f"element {eid}", element_value(before, field), problems)
@@ -332,9 +345,9 @@ def check_views(current: dict, target: dict, words: dict) -> list[str]:
             meta = element.get("metadata") or {}
             if mode == "target" and status == "removed":
                 problems.append(f"{vid}: removed element {element['id']} must not appear in a target view")
-            if mode == "target" and status == "changed" and meta.get("field") in ("title", "technology", "description"):
+            if mode == "target" and status == "changed" and meta.get("field") in CHANGEABLE_ELEMENT_FIELDS:
                 # A target view projects the target state: the changed field shows becomes.
-                shown = text_of(node.get(meta["field"]))
+                shown = node_value(node, meta["field"])
                 if shown != meta.get("becomes"):
                     problems.append(
                         f"{vid}: changed element {element['id']} shows {meta['field']} {shown!r}; "
