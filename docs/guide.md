@@ -4,8 +4,9 @@ Use LikeC4 1.61.1 for canonical product diagrams, as decided in
 [ADR-0001](adr/0001-use-likec4.md). Keep each product's current-state model,
 `UC-*-nn` use cases, prose, and product MADR ADRs under its own
 `docs/architecture/`, following [ADR-0002](adr/0002-hybrid-placement.md).
-Architecture-systems owns this standard and the shared themes. A later increment
-adds the generated showcase and future-architecture proposals.
+Architecture-systems owns this standard, the shared themes and the
+[generated showcase](showcase.md). A later increment adds future-architecture
+proposals.
 
 ## Model and prose
 
@@ -231,8 +232,10 @@ cache. Check the installed Playwright version with
 uses 1.64.1. If its matching browser is missing, run
 `npx playwright@1.64.1 install chromium-headless-shell` from this local
 checkout, using the version actually installed. This populates the user cache;
-it does not install a global npm package. Do not add browsers or PNG export to
-CI. `bun run check` tests compositing, opacity, and append geometry using tiny
+it does not install a global npm package. The `check` CI job installs no
+browser and exports no PNG. The separate `showcase` job installs Chromium to
+build the site, whose plates are official exports, and to run its
+accessibility checks (see the [showcase notes](showcase.md)). `bun run check` tests compositing, opacity, and append geometry using tiny
 stdlib-generated fixtures and needs no browser.
 
 The Operator description is constrained to the left of LikeC4's bottom-right

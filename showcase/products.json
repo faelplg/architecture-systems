@@ -1,0 +1,127 @@
+{
+  "$comment": "Every product in the lab.fael.tech family. Only a product with a status of current has a model; the build fetches it at the pinned ref. Placeholders have no model and no theme here yet.",
+  "products": [
+    {
+      "id": "demerzel",
+      "name": "Demerzel",
+      "status": "current",
+      "repo": "faelplg/demerzel",
+      "ref": "dfa6109269b4a4f43fbf49214bc7aeace6814fc9",
+      "path": "docs/architecture",
+      "likec4Project": "demerzel-current",
+      "tokens": "tokens/demerzel/tokens.css",
+      "prose": {
+        "$comment": "Selectors into the product's own prose at the pinned ref. A quote must occur verbatim; a paragraph is the single paragraph starting with the prefix; a section is a whole ## section. The build fails when one is missing.",
+        "vision": [
+          {
+            "label": "In one line",
+            "file": "README.md",
+            "quote": "Demerzel runs each task as its own coding agent session, in its own branch and worktree, and tracks it until its report is in.",
+            "emphasis": true
+          },
+          {
+            "label": "What it does",
+            "file": "README.md",
+            "quote": "An orchestrator, the agent session that talks to the human, hands it a task instead of using its harness's native subagent. Demerzel creates the branch and worktree, starts the agent, and sends a request that carries only the task's ID and role and pointers to what it needs."
+          },
+          {
+            "label": "What it is not",
+            "file": "README.md",
+            "paragraph": "Demerzel has no judgment."
+          },
+          {
+            "label": "Result of a cycle",
+            "file": "docs/project/FRAME.md",
+            "paragraph": "Result, 2026-11-07:"
+          },
+          {
+            "label": "Result of a cycle",
+            "file": "docs/project/FRAME.md",
+            "paragraph": "The hypothesis stands."
+          }
+        ],
+        "visionNote": {
+          "file": "README.md",
+          "quote": "They are in Portuguese for now"
+        },
+        "scope": {
+          "in": [
+            {
+              "file": "README.md",
+              "paragraph": "Today the tasks come from the units"
+            }
+          ],
+          "out": [
+            {
+              "file": "docs/architecture/README.md",
+              "quote": "The dashboard in issue #33 is future work."
+            },
+            {
+              "file": "docs/architecture/README.md",
+              "quote": "No queue, dashboard service or event-log service exists in this model."
+            },
+            {
+              "file": "README.md",
+              "quote": "It never merges, pushes, opens a PR, deletes a branch, edits a contract, or answers a permission prompt."
+            }
+          ]
+        },
+        "deployment": [
+          {
+            "file": "docs/architecture/README.md",
+            "paragraph": "The four requested containers are logical module boundaries"
+          },
+          {
+            "file": "docs/architecture/README.md",
+            "paragraph": "The registry root is"
+          }
+        ],
+        "buildingBlocks": {
+          "file": "docs/architecture/README.md",
+          "section": "Building blocks and deployment context"
+        },
+        "runtime": {
+          "file": "docs/architecture/README.md",
+          "section": "Runtime constraints and variants"
+        },
+        "risks": {
+          "file": "docs/architecture/README.md",
+          "section": "Risks and acceptance limits"
+        },
+        "adrs": [
+          "docs/architecture/adr-0001-theme-consumption.md"
+        ],
+        "textAlternatives": "docs/architecture/generated/text-alternatives.md",
+        "themePin": "docs/architecture/.architecture-systems.json",
+        "themeMap": "docs/architecture/theme/theme-map.json"
+      },
+      "views": {
+        "context": "index",
+        "containers": "containers",
+        "components": [
+          "core_components"
+        ]
+      }
+    },
+    {
+      "id": "radiant",
+      "name": "Radiant",
+      "status": "placeholder"
+    },
+    {
+      "id": "aikm",
+      "name": "AIKM (Vault)",
+      "status": "placeholder"
+    },
+    {
+      "id": "omr-ingestor",
+      "name": "OMR Ingestor",
+      "status": "placeholder"
+    },
+    {
+      "id": "quota-pill",
+      "name": "Quota Pill",
+      "status": "placeholder"
+    }
+  ]
+}
