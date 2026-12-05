@@ -1,7 +1,7 @@
 {
   "meta": {
     "sourceTokens": "tokens/demerzel/tokens.css",
-    "theme": "dark only",
+    "theme": "dark",
     "pendingCrimsonApplied": true,
     "pendingCrimson": "#F34A5E"
   },
@@ -254,5 +254,51 @@
     },
     "notation": "System boundary (dashed group)",
     "containerNotation": "Container boundary (dashed group)"
+  },
+  "diff": {
+    "ring": {
+      "source": "element stroke",
+      "width": 3,
+      "inset": 3,
+      "style": "solid"
+    },
+    "removedOutline": {
+      "token": "--dz-steel",
+      "hex": "#7A9BB8",
+      "style": "dashed",
+      "width": 2
+    },
+    "badgeFill": {
+      "token": "--dz-bg",
+      "hex": "#05070F"
+    },
+    "badgeText": {
+      "token": "--dz-text",
+      "hex": "#E9E6DD"
+    },
+    "badgeBorder": {
+      "token": "--dz-text",
+      "hex": "#E9E6DD"
+    },
+    "words": {
+      "unchanged": "Unchanged",
+      "proposed": "Proposed",
+      "new": "New",
+      "removed": "Removed",
+      "changed": "Changed"
+    },
+    "formats": {
+      "badge": "{word} · {adr}",
+      "targetBadge": "{word}",
+      "diffLabel": "{word} · {adr}: {text}",
+      "targetLabel": "{word}: {text}"
+    },
+    "notation": {
+      "unchanged": "Unchanged: ordinary kind outline, no badge",
+      "proposed": "Proposed: solid inner ring and Proposed badge; relations start with \"Proposed:\"",
+      "new": "New: solid inner ring and badge \"New · ADR-nnnn\"",
+      "removed": "Removed: dashed outline, hatched, struck-through title, badge \"Removed · ADR-nnnn\"; stays in the view",
+      "changed": "Changed: single outline, badge \"Changed · ADR-nnnn\" and a was → becomes line"
+    }
   }
 }

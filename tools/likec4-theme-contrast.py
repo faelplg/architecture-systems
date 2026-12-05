@@ -162,6 +162,24 @@ def measure(theme: dict) -> list[dict]:
         gt, gh = token_hex(theme["group"]["stroke"])
         check(rows, "group boundary stroke vs canvas", gt, gh, canvas_tok, canvas, "graphic")
 
+    # Proposal and diff marks (Cdo Part 5), when the map carries them.
+    diff = theme.get("diff")
+    if diff:
+        ot, oh = token_hex(diff["removedOutline"])
+        bft, bfh = token_hex(diff["badgeFill"])
+        btt, bth = token_hex(diff["badgeText"])
+        bbt, bbh = token_hex(diff["badgeBorder"])
+        check(rows, "diff removed outline vs canvas", ot, oh, canvas_tok, canvas, "graphic")
+        check(rows, "diff badge text vs badge fill", btt, bth, bft, bfh, "text")
+        check(rows, "diff badge border vs canvas", bbt, bbh, canvas_tok, canvas, "graphic")
+        for name, el in theme["elements"].items():
+            ft, fh = token_hex(el["fill"])
+            st, sh = token_hex(el["stroke"])
+            # The inner ring is drawn in the kind's stroke, inside the fill.
+            check(rows, f"diff ring {name} vs fill", st, sh, ft, fh, "graphic")
+            # The badge straddles the element edge: its fill must separate from the kind fill.
+            check(rows, f"diff badge fill vs {name} fill", bft, bfh, ft, fh, "graphic")
+
     return rows
 
 

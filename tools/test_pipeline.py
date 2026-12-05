@@ -140,6 +140,60 @@ class PipelineTests(unittest.TestCase):
             text = module('text-alternative-from-json').view_text(view, theme)
             self.assertIn(f"`{rel['sample']}` {rel['notation']}", text)
 
+    def test_light_map_uses_tokens_and_derives_the_diff_block(self):
+        dark = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        light = json.loads((ROOT / 'themes/demerzel/theme-map-light.json').read_text())
+        self.assertEqual(dark['meta']['theme'], 'dark')
+        self.assertEqual(light['meta']['theme'], 'light')
+        self.assertEqual(light['canvas']['token'], '--dz-parchment')
+        self.assertEqual(light['group']['stroke']['token'], '--dz-graphite-2')
+        # Same schema and vocabulary in both schemes; only colours differ.
+        self.assertEqual(set(light['elements']), set(dark['elements']))
+        for kind, el in dark['elements'].items():
+            for key in ('shape', 'notation', 'border'):
+                self.assertEqual(light['elements'][kind].get(key), el.get(key), kind)
+        for kind, rel in dark['relationships'].items():
+            for key in ('lineStyle', 'arrow', 'notation', 'sample'):
+                self.assertEqual(light['relationships'][kind][key], rel[key], kind)
+        for theme in (dark, light):
+            diff = theme['diff']
+            self.assertEqual(diff['badgeFill'], theme['canvas'])
+            self.assertEqual(diff['badgeText'], theme['legendText'])
+            self.assertEqual(diff['badgeBorder'], theme['legendText'])
+            self.assertEqual(diff['removedOutline']['hex'], theme['group']['stroke']['hex'])
+            self.assertEqual(diff['ring'], {'source': 'element stroke', 'width': 3, 'inset': 3, 'style': 'solid'})
+        config = json.loads((ROOT / 'themes/demerzel/light/likec4.config.json').read_text())
+        self.assertEqual(config['name'], 'demerzel-theme-light')
+        self.assertEqual(config['styles']['theme']['colors']['container']['elements']['fill'],
+                         light['elements']['container']['fill']['hex'])
+        self.assertIn(light['group']['stroke']['hex'],
+                      (ROOT / 'themes/demerzel/light/notation.css').read_text())
+
+    def test_light_scheme_rejects_a_literal_hex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            generator = Path(tmp) / 'generate-theme.mjs'
+            source = (ROOT / 'tools/generate-theme.mjs').read_text()
+            mutated = source.replace("canvas: 'dz-parchment'", "canvas: '#E9E6DD'", 1)
+            self.assertNotEqual(mutated, source)
+            generator.write_text(mutated)
+            result = subprocess.run(
+                ['node', str(generator), '--tokens', str(ROOT / 'tokens/demerzel/tokens.css'),
+                 '--out', str(Path(tmp) / 'out')], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('must name a token', result.stderr)
+
+    def test_contrast_command_fails_for_a_low_contrast_badge(self):
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map-light.json').read_text())
+        theme['diff']['badgeText'] = theme['diff']['badgeFill']
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'map.json'
+            path.write_text(json.dumps(theme))
+            result = subprocess.run(
+                ['python3', str(ROOT / 'tools/likec4-theme-contrast.py'), str(path)],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('diff badge text vs badge fill', result.stdout)
+
     def test_generator_rejects_missing_and_cyclic_tokens(self):
         source = (ROOT / 'tokens/demerzel/tokens.css').read_text()
         for value in ('var(--dz-missing)', 'var(--dz-bg)'):
