@@ -16,6 +16,7 @@ import {
   escapeHtml as e, inline, paragraphStarting, paragraphs, renderMarkdown, section, splitTopSections, verifyQuote,
 } from './markdown.mjs';
 import { exportReviewPngs } from '../export-png.mjs';
+import { classifyHref } from './links.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteDir = join(root, 'site');
@@ -46,8 +47,9 @@ function github(repo, sha, path, kind = 'blob') {
 /** Rewrite a relative link found in a product file to the pinned GitHub source. */
 function productLinker(product, file) {
   return href => {
-    if (/^[a-z]+:/i.test(href) || href.startsWith('#')) return href;
-    const [path, hash] = href.split('#');
+    const link = classifyHref(href, `${product.repo}@${product.ref.slice(0, 7)}:${file}`);
+    if (link.kind !== 'relative') return link.href;
+    const [path, hash] = link.href.split('#');
     const resolved = posix.normalize(posix.join(posix.dirname(file), path));
     return `${github(product.repo, product.ref, resolved)}${hash ? `#${hash}` : ''}`;
   };
@@ -273,8 +275,9 @@ function collectAdrs(products, sources) {
 
 /** Links inside this repository's own docs, as seen from a rendered page one level deep. */
 function sharedLink(file, href) {
-  if (/^[a-z]+:/i.test(href) || href.startsWith('#')) return href;
-  const [path, hash] = href.split('#');
+  const link = classifyHref(href, file);
+  if (link.kind !== 'relative') return link.href;
+  const [path, hash] = link.href.split('#');
   const resolved = posix.normalize(posix.join(posix.dirname(file), path));
   const adr = /^docs\/adr\/(\d{4})-.*\.md$/.exec(resolved);
   if (adr) return `../decisions/index.html#architecture-systems-adr-${adr[1]}`;

@@ -1,3 +1,5 @@
+import { classifyHref } from './links.mjs';
+
 /** A small CommonMark subset for repository prose: headings, paragraphs,
  * flat lists, pipe tables, fenced code, code spans, links, bold and emphasis.
  * It renders only what the architecture docs use and escapes everything else.
@@ -31,8 +33,12 @@ export function inline(text, options = {}) {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   let out = text.replace(/`([^`]+)`/g, (_, code) => keep(`<code>${escapeHtml(code)}</code>`));
-  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) =>
-    keep(`<a href="${escapeHtml(link(href))}">${emphasis(label)}</a>`));
+  // Check the written target, let the resolver rewrite it, then check the result.
+  const where = options.source ?? 'markdown';
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+    const target = classifyHref(link(classifyHref(href, where).href), where).href;
+    return keep(`<a href="${escapeHtml(target)}">${emphasis(label)}</a>`);
+  });
   out = emphasis(out);
   // Restore until no placeholder is left: a link token can hold code tokens.
   const placeholder = /\u0000(\d+)\u0000/g;
@@ -47,7 +53,8 @@ function splitRow(line) {
 }
 
 /**
- * options.link(href) rewrites link targets.
+ * options.link(href) rewrites link targets; options.source names the file in errors.
+ * Every target is checked by classifyHref() before and after rewriting.
  * options.headingOffset shifts heading levels (1 + offset, capped at 6).
  * options.idPrefix prefixes heading ids; options.ids false omits them.
  * options.skipTitle drops the first level-1 heading.
