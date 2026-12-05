@@ -29,13 +29,30 @@ export function parentId(id) {
   return index === -1 ? null : id.slice(0, index);
 }
 
+/** The steps of a dynamic view in `view.flow` order, each resolved through the
+ * view's edges by id. Edges that are not in the flow are not steps. */
+export function flowSteps(view) {
+  if (!Array.isArray(view.flow) || !view.flow.length) {
+    throw new Error(`Dynamic view ${view.id} has no flow`);
+  }
+  const edges = new Map((view.edges ?? []).map(edge => [edge.id, edge]));
+  return view.flow.map((id, index) => {
+    if (typeof id !== 'string') {
+      throw new Error(`Dynamic view ${view.id}: flow entry ${index + 1} is not a step id (nested flows are not supported)`);
+    }
+    const edge = edges.get(id);
+    if (!edge) throw new Error(`Dynamic view ${view.id}: flow step ${id} has no edge`);
+    return edge;
+  });
+}
+
 /** Dynamic views whose title carries a stable UC id, in UC id order. */
 export function useCases(model) {
   const dynamic = Object.values(model.views).filter(view => view._type === 'dynamic');
   const cases = dynamic.map(view => {
     const match = UC_TITLE.exec(view.title ?? '');
     if (!match) throw new Error(`Dynamic view ${view.id} has no "UC-XXX-nn - title" title`);
-    const steps = view.edges ?? [];
+    const steps = flowSteps(view);
     return {
       ucId: match[1],
       name: match[2],

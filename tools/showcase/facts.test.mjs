@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deriveFacts, deriveLayers, deriveStoryMap, factValue, selectProject, useCases } from './model.mjs';
+import { deriveFacts, deriveLayers, deriveStoryMap, factValue, flowSteps, selectProject, useCases } from './model.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const exportPath = join(root, '.generated/showcase/demerzel.json');
@@ -30,8 +30,9 @@ const fixture = {
   ].map(item => [item.id, item])),
   views: {
     uc_x_02: { id: 'uc_x_02', _type: 'dynamic', title: 'UC-X-02 - second', nodes: [{ id: 'a1', kind: 'person', title: 'a1' }],
-      edges: [step(1, 'a1', 'sys.api', 'sync'), step(2, 'sys.api', 'a1')] },
+      flow: ['step-1', 'step-2'], edges: [step(1, 'a1', 'sys.api', 'sync'), step(2, 'sys.api', 'a1')] },
     uc_x_01: { id: 'uc_x_01', _type: 'dynamic', title: 'UC-X-01 - first', nodes: [{ id: 'sys.api', kind: 'container', title: 'API' }],
+      flow: ['step-1', 'step-2', 'step-3'],
       edges: [step(1, 'a1', 'sys.api', 'sync'), step(2, 'sys.api', 'sys.db', 'data-flow'), step(3, 'sys.api', 'a1', 'sync')] },
     index: { id: 'index', _type: 'element', title: 'Context', nodes: [], edges: [] },
   },
@@ -55,6 +56,25 @@ test('use cases and story-map columns follow UC id order, not view order', () =>
   assert.deepEqual(story.columns.map(column => column.name), ['first', 'second']);
   assert.deepEqual(story.rows.at(-1), { label: 'Typed steps', kind: 'steps', cells: [['3'], ['1']] });
   assert.deepEqual(story.rows.map(row => row.label), ['Actors', 'Containers', 'Typed steps']);
+});
+
+test('steps follow view.flow, not edge order, and non-flow edges are not steps', () => {
+  const view = {
+    id: 'uc_y_01', _type: 'dynamic', title: 'UC-Y-01 - flow order', nodes: [],
+    flow: ['step-2', 'step-1', 'step-3'],
+    // Edges listed out of flow order, plus an edge that is not in the flow.
+    edges: [step(3, 'b', 'a', 'data-flow'), step(1, 'a', 'b', 'sync'), step(9, 'a', 'c', 'async'), step(2, 'a', 'b', 'sync')],
+  };
+  assert.deepEqual(flowSteps(view).map(item => item.id), ['step-2', 'step-1', 'step-3']);
+  const [uc] = useCases({ elements: {}, views: { [view.id]: view } });
+  assert.equal(uc.typedSteps, 3, 'the non-flow edge is not counted');
+  assert.deepEqual(uc.steps.map(item => item.label), ['step 2', 'step 1', 'step 3']);
+});
+
+test('a flow id without an edge, or a view without a flow, fails', () => {
+  const view = { id: 'v', flow: ['step-1', 'step-7'], edges: [step(1, 'a', 'b', 'sync')] };
+  assert.throws(() => flowSteps(view), /flow step step-7 has no edge/);
+  assert.throws(() => flowSteps({ id: 'v', edges: [] }), /has no flow/);
 });
 
 test('a dynamic view without a UC id fails instead of being skipped', () => {
