@@ -313,7 +313,12 @@ function buildMap(product, source, alts, plates, adrs) {
   const contextView = view(product.views.context);
   const containersView = view(product.views.containers);
   const componentViews = product.views.components.map(view);
-  const hasTarget = existsSync(join(root, 'proposals', `${product.id}-target`));
+  // The current-vs-target diff plate (AC5) is a follow-up: it needs a published
+  // diff view from proposals/<id>-target/ (#5). Until then the map omits it and
+  // the build only says so; it never fails, so #5 does not wait on this site.
+  if (existsSync(join(root, 'proposals', `${product.id}-target`))) {
+    console.log(`[showcase] notice: proposals/${product.id}-target/ exists, but the current-vs-target diff plate is not wired yet; the map omits that section.`);
+  }
   const productAdrs = adrs.filter(adr => adr.owner === product.id || adr.owner === `${product.id}-target`);
   const sharedAdrs = adrs.filter(adr => adr.owner === 'architecture-systems');
   const short = product.ref.slice(0, 7);
@@ -328,7 +333,6 @@ function buildMap(product, source, alts, plates, adrs) {
     ['Journey', 'Story map', 'One column per use case, in id order, listing what takes part today. Derived from the dynamic views.'],
     ['Quality', 'Text and contrast', 'The generated text alternative sits under every plate. The theme contrast is measured.'],
     ['Change', 'MADR', 'Decisions stay in MADR records, listed with their dates on the Decisions page.'],
-    ...(hasTarget ? [['Proposal', 'Current-vs-target diff', 'The proposed target is shown with Part 5 marks, never colour alone.']] : []),
   ];
 
   const storyHtml = `<div class="scroll-region" tabindex="0" role="region" aria-label="Story map, scrollable">
@@ -359,7 +363,6 @@ function buildMap(product, source, alts, plates, adrs) {
     { group: 'Architecture · lean arc42', id: 's6', n: '6', label: 'Runtime' },
     { group: 'Architecture · lean arc42', id: 's7', n: '7', label: 'Deployment context' },
     { group: 'Architecture · lean arc42', id: 's9', n: '9', label: 'Decisions' },
-    ...(hasTarget ? [{ group: 'Architecture · lean arc42', id: 'diff', n: '9.1', label: 'Current-vs-target diff' }] : []),
     { group: 'Architecture · lean arc42', id: 's11', n: '11', label: 'Risks' },
     { group: 'Architecture · lean arc42', id: 's12', n: '12', label: 'To go deeper' },
   ];
@@ -380,7 +383,7 @@ function buildMap(product, source, alts, plates, adrs) {
 </header>
 
 <section class="s" id="methods" aria-labelledby="methods-title">
-  <header><p class="label">How to read</p><h2 id="methods-title">${methods.length === 5 ? 'Five' : 'Six'} methods, one map</h2></header>
+  <header><p class="label">How to read</p><h2 id="methods-title">Five methods, one map</h2></header>
   <div class="cards">${methods.map(([label, title, text]) => `<div class="card"><p class="label">${e(label)}</p><h3>${e(title)}</h3><p>${e(text)}</p></div>`).join('')}</div>
 </section>
 
@@ -441,7 +444,6 @@ ${componentViews.map((item, index) => `<section class="s" aria-labelledby="${e(i
   <header><p class="label">9 · Decisions</p><h2 id="s9-title">What was decided, in MADR</h2></header>
   <div class="links">${[...productAdrs, ...sharedAdrs].map(adr => `<a href="../decisions/index.html#${e(adr.anchor)}"><p class="label">${e(adr.ownerLabel)} · ${e(adr.adrId)} · ${e(adr.date)}</p><h3>${e(adr.title)}</h3><p>${e(adr.status)}</p></a>`).join('')}</div>
 </section>
-${hasTarget ? targetDiffSection(product) : ''}
 <section class="s" id="s11" aria-labelledby="s11-title">
   <header><p class="label">11 · Risks and technical debt</p><h2 id="s11-title">Risks and acceptance limits</h2></header>
   <div class="prose">${renderMarkdown(risks.text, { link: link(risks.file), ids: false })}${sourceNote(product, risks.file)}</div>
@@ -462,17 +464,6 @@ ${hasTarget ? targetDiffSection(product) : ''}
     current: 'map', theme: `theme-${product.id}`, product, tokens: [`${product.id}-tokens.css`],
     side: { label: 'Sections', title: `${product.name} map`, html: indexList(groups) }, body,
   });
-}
-
-/** Part 5 hook: renders only when proposals/<id>-target/ ships a generated diff. */
-function targetDiffSection(product) {
-  const dir = join(root, 'proposals', `${product.id}-target`);
-  const diff = join(dir, 'generated', 'diff.md');
-  if (!existsSync(diff)) throw new Error(`proposals/${product.id}-target/ exists but has no generated/diff.md; add the diff plate before building`);
-  return `<section class="s" id="diff" aria-labelledby="diff-title">
-  <header><p class="label">9.1 · Proposal</p><h2 id="diff-title">Current-vs-target diff</h2></header>
-  <section class="alt" data-text-alternative>${renderMarkdown(readFileSync(diff, 'utf8'), { ids: false, headingOffset: 2 })}</section>
-</section>`;
 }
 
 function buildUseCases(product, source, alts, plates) {

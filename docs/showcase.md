@@ -98,10 +98,12 @@ deeper (12). Vision quotes the English product README and the Frame's English
 result; Demerzel's Frame and Spec are otherwise in Portuguese until
 demerzel#40.
 
-When `proposals/<id>-target/` exists, the map adds a current-vs-target diff
-section from its `generated/diff.md` and the Decisions page adds its ADRs. A
-proposal folder without that generated diff fails the build rather than
-rendering an empty plate.
+The current-vs-target diff plate is a follow-up. It will be added once
+architecture-systems#5 publishes a diff view under `proposals/<id>-target/`,
+rendered as an official LikeC4 plate with its generated Diff text alternative
+and Part 5 marks. Until then, if that folder exists, the build omits the
+section and logs a notice; it does not fail, so #5 never waits on this site.
+ADRs under `proposals/<id>-target/adr/` already join the Decisions page.
 
 ## Accessibility
 
