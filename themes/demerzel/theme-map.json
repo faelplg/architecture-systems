@@ -252,6 +252,7 @@
       "token": "--dz-steel",
       "hex": "#7A9BB8"
     },
-    "notation": "System boundary (dashed group)"
+    "notation": "System boundary (dashed group)",
+    "containerNotation": "Container boundary (dashed group)"
   }
 }

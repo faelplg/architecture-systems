@@ -149,13 +149,15 @@ chip intact. These selectors depend on LikeC4 1.61.1's DOM and need browser
 verification on upgrade. The native renderer is not patched.
 
 The preview key, appended PNG strip, shared legend, and text-alternative legend
-all use `System boundary (dashed group)`, with no kind tag on that legend entry.
-Their sample and label come from the generated group mapping. The real
-boundary stroke stays opaque through `renderer.css`, which compensates for
-LikeC4 fading group borders along with the fill. Regression checks compare the
-view notation with the group mapping. A future component view must document
-its parent-container boundary explicitly rather than silently reuse the system
-boundary label.
+use `System boundary (dashed group)` for a parent system and
+`Container boundary (dashed group)` (or a local qualified form such as
+`Container boundary (Core modules)`) for a parent container, with no kind tag on
+either legend entry. See [the shared legend](legend.md) for the qualifier rule
+and forbidden wordings. Their sample and label come from the generated group
+mapping and the view's own boundary notation. The real boundary stroke stays
+opaque through `renderer.css`, which compensates for LikeC4 fading group borders
+along with the fill. Regression checks compare the view notation with the group
+mapping and reject `System boundary (dashed group)` on a parent container.
 
 ### Relationship keys
 

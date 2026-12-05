@@ -15,12 +15,26 @@ function BoundarySample({ width = 64, height = 28 }) {
   );
 }
 
+function boundaryLabels(view) {
+  const labels = [];
+  for (const node of view.nodes ?? []) {
+    if (node.color === theme.group.color && node.children?.length > 0) {
+      const fallback = node.kind === 'container'
+        ? theme.group.containerNotation
+        : theme.group.notation;
+      const label = node.notation || fallback;
+      if (!labels.includes(label)) labels.push(label);
+    }
+  }
+  return labels;
+}
+
 // The customization slot is used by preview, build, and CLI image export.
 export default defineCustomComponents(({ wrap }) => ({
   LikeC4Diagram: wrap(({ Original, children, style, ...props }) => {
     const isExport = props.className?.split(' ').includes('likec4-static-view');
-    const hasBoundary = props.view.nodes.some(node =>
-      node.color === theme.group.color && node.children?.length > 0);
+    const boundaries = boundaryLabels(props.view);
+    const hasBoundary = boundaries.length > 0;
     return (
       <Original
         {...props}
@@ -42,9 +56,11 @@ export default defineCustomComponents(({ wrap }) => ({
           padding: 16, background: theme.legendPanel.hex, color: theme.legendText.hex,
           fontSize: 14, lineHeight: 1.6, pointerEvents: 'none',
         }}>
-          {hasBoundary && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BoundarySample /> {theme.group.notation}
-          </div>}
+          {boundaries.map(label => (
+            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <BoundarySample /> {label}
+            </div>
+          ))}
           <strong>Relationship key</strong>
           {Object.entries(theme.relationships).map(([kind, rel]) => (
             <div key={kind}>

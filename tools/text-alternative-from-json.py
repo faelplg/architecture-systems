@@ -81,8 +81,18 @@ def view_text(view: dict, theme: dict) -> str:
         lines += ["", "## Legend", ""]
         # One entry per meaning, retaining all the shapes used for that notation.
         notations = {}
+        boundary_titles = {
+            theme["group"]["notation"],
+            theme["group"].get("containerNotation"),
+        }
         for n in (view["notation"].get("nodes") or []):
-            entry = notations.setdefault(n["title"], {"shapes": [], "kinds": []})
+            entry = notations.setdefault(n["title"], {"shapes": [], "kinds": [], "is_boundary": False})
+            if (
+                n.get("color") == theme["group"]["color"]
+                or n["title"] in boundary_titles
+                or n["title"].startswith("Container boundary")
+            ):
+                entry["is_boundary"] = True
             for key, values in (("shapes", [n.get("shape")]), ("kinds", n.get("kinds") or [])):
                 for value in values:
                     if value and value not in entry[key]:
@@ -90,7 +100,7 @@ def view_text(view: dict, theme: dict) -> str:
         for title, entry in notations.items():
             shapes = ', '.join(entry['shapes'])
             kinds = ', '.join(entry['kinds'])
-            if title == theme["group"]["notation"]:
+            if entry["is_boundary"]:
                 detail = f"{theme['group']['border']} group, fill opacity {theme['group']['opacity']}%"
             else:
                 detail = f"kind {kinds}"

@@ -216,6 +216,7 @@ function buildMap(raw, overrides, sourceTokens) {
       opacity: 15,
       stroke: steel,
       notation: 'System boundary (dashed group)',
+      containerNotation: 'Container boundary (dashed group)',
     },
   };
 }

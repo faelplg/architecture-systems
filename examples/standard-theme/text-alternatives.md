@@ -65,6 +65,42 @@ Placeholder container view for theme preview.
 - `····▷` Asynchronous message (dotted, open arrow).
 - `----<` Data flow (dashed, crow arrow).
 
+# Example components - Cockpit
+
+Placeholder component view showing a container boundary nested inside a system boundary.
+
+## Elements
+
+- `operator` (person, shape person): Operator. Example human operator. Placeholder, not a real person.
+- `demerzel` (system, shape rectangle): Demerzel. Example system of interest for the architecture-systems pilot. Parent boundary: dashed, fill opacity 15%.
+- `demerzel.cockpit` (container, shape rectangle): Cockpit. Example monitoring interface container. Parent boundary: dashed, fill opacity 15%.
+- `demerzel.cockpit.statusBoard` (component, shape component): Status board. Example component that renders agent state.
+- `demerzel.collector` (container, shape rectangle): Collector. Example telemetry collector container.
+- `demerzel.taskQueue` (queue, shape queue): Task queue. Example queue of work items.
+- `demerzel.cockpit.runControls` (component, shape component): Run controls. Example component that dispatches operator actions.
+
+## Relationships
+
+- `demerzel.cockpit.statusBoard` → `demerzel.cockpit.runControls` [sync, solid, normal]: triggers action
+- `operator` → `demerzel.cockpit` [sync, solid, normal]: opens the cockpit
+- `demerzel.cockpit` → `demerzel.collector` [sync, solid, normal]: requests status
+- `demerzel.cockpit` → `demerzel.taskQueue` [async, dotted, open]: enqueues a run
+
+## Legend
+
+- Component (shape component, kind component)
+- Person - human actor (shape person, kind person)
+- Queue (pipe) (shape queue, kind queue)
+- Container (shape rectangle, kind container)
+- Container boundary (Cockpit) (shape rectangle, dashed group, fill opacity 15%)
+- System boundary (dashed group) (shape rectangle, dashed group, fill opacity 15%)
+
+## Relationship key
+
+- `────▶` Synchronous call (solid, filled arrow).
+- `····▷` Asynchronous message (dotted, open arrow).
+- `----<` Data flow (dashed, crow arrow).
+
 # UC-DMZ-01 Example: operator reads status
 
 Placeholder use case. Numbered steps exist only to demonstrate the text alternative.

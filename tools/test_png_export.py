@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
 import zlib
@@ -85,6 +86,48 @@ class PngExportTests(unittest.TestCase):
             PNG.write_png(source, 1, 1, bytes((1, 2, 3, 0)))
             PNG.flatten_png(source, output, theme)
             self.assertEqual(PNG.read_png(output)[2], bytes((17, 34, 51, 255)))
+
+    def test_boundary_labels_and_key_strip_per_view(self):
+        script = (
+            "import { boundaryLabels, keyHtml } from './tools/export-png.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const theme = JSON.parse(readFileSync('./themes/demerzel/theme-map.json', 'utf8'));"
+            "const views = JSON.parse(process.argv[1]);"
+            "console.log(JSON.stringify(views.map(v => ({"
+            "  labels: boundaryLabels(v, theme),"
+            "  html: keyHtml(boundaryLabels(v, theme), theme)"
+            "}))));"
+        )
+        views = [
+            {'nodes': [{'id': 'sys', 'kind': 'system', 'color': 'boundary', 'children': ['a'],
+                        'notation': 'System boundary (dashed group)'}]},
+            {'nodes': [{'id': 'con', 'kind': 'container', 'color': 'boundary', 'children': ['b'],
+                        'notation': 'Container boundary (Core modules)'}]},
+            {'nodes': [{'id': 'con_default', 'kind': 'container', 'color': 'boundary', 'children': ['b']}]},
+            {'nodes': [
+                {'id': 'sys', 'kind': 'system', 'color': 'boundary', 'children': ['con'],
+                 'notation': 'System boundary (dashed group)'},
+                {'id': 'con', 'kind': 'container', 'color': 'boundary', 'children': ['b'],
+                 'notation': 'Container boundary (Cockpit)'},
+            ]},
+            {'nodes': [{'id': 'leaf', 'kind': 'container', 'color': 'container', 'children': []}]},
+        ]
+        result = subprocess.run(
+            ['node', '--input-type=module', '-e', script, json.dumps(views)],
+            cwd=ROOT, check=True, capture_output=True, text=True)
+        out = json.loads(result.stdout)
+        self.assertEqual(out[0]['labels'], ['System boundary (dashed group)'])
+        self.assertIn('System boundary (dashed group)', out[0]['html'])
+        self.assertEqual(out[1]['labels'], ['Container boundary (Core modules)'])
+        self.assertIn('Container boundary (Core modules)', out[1]['html'])
+        self.assertNotIn('System boundary (dashed group)', out[1]['html'])
+        self.assertEqual(out[2]['labels'], ['Container boundary (dashed group)'])
+        self.assertNotIn('System boundary (dashed group)', out[2]['html'])
+        self.assertEqual(out[3]['labels'], ['System boundary (dashed group)', 'Container boundary (Cockpit)'])
+        self.assertIn('System boundary (dashed group)', out[3]['html'])
+        self.assertIn('Container boundary (Cockpit)', out[3]['html'])
+        self.assertEqual(out[4]['labels'], [])
+        self.assertNotIn('class="entry boundary"', out[4]['html'])
 
 
 if __name__ == '__main__':
