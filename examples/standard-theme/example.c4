@@ -19,6 +19,12 @@ model {
       statusBoard = component 'Status board' {
         description 'Example component that renders agent state.'
       }
+
+      runControls = component 'Run controls' {
+        description 'Example component that dispatches operator actions.'
+      }
+
+      statusBoard .sync runControls 'triggers action'
     }
 
     collector = container 'Collector' {
@@ -72,6 +78,32 @@ views {
       assistant
     style demerzel {
       notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+  }
+
+  view cockpit_components {
+    title 'Example components - Cockpit'
+    description 'Placeholder component view showing a container boundary nested inside a system boundary.'
+    include
+      operator,
+      demerzel,
+      demerzel.cockpit,
+      demerzel.cockpit.statusBoard,
+      demerzel.cockpit.runControls,
+      demerzel.collector,
+      demerzel.taskQueue
+    style demerzel {
+      notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    style demerzel.cockpit {
+      notation 'Container boundary (Cockpit)'
+      shape rectangle
       color boundary
       border dashed
       opacity 15%

@@ -49,9 +49,20 @@ class PipelineTests(unittest.TestCase):
                 titles = [entry['title'] for entry in entries]
                 self.assertLessEqual(titles.count('Container'), 1, published['id'])
                 for entry in entries:
-                    if 'container' in entry['kinds']:
+                    if entry.get('color') == mapping['group']['color']:
+                        if 'system' in entry['kinds']:
+                            self.assertEqual(entry['title'], mapping['group']['notation'], published['id'])
+                        elif 'container' in entry['kinds']:
+                            self.assertNotEqual(entry['title'], mapping['group']['notation'], published['id'])
+                            self.assertTrue(entry['title'].startswith('Container boundary'), published['id'])
+                    elif 'container' in entry['kinds']:
                         expected = mapping['elements']['container']['shapeNotations'][entry['shape']]
                         self.assertEqual(entry['title'], expected, published['id'])
+                for node in published.get('nodes', []):
+                    if node.get('color') == mapping['group']['color'] and node.get('children'):
+                        if node.get('kind') == 'container':
+                            self.assertNotEqual(node.get('notation'), mapping['group']['notation'], published['id'])
+                            self.assertTrue((node.get('notation') or '').startswith('Container boundary'), published['id'])
             container = example['views']['containers']
             titles = [entry['title'] for entry in container['notation']['nodes']]
             self.assertIn(mapping['group']['notation'], titles)
@@ -65,6 +76,14 @@ class PipelineTests(unittest.TestCase):
             self.assertIn('System boundary (dashed group)', legend)
             self.assertIn('dashed group, fill opacity 15%', legend)
             self.assertNotIn('kind system', legend)
+            components = example['views']['cockpit_components']
+            comp_titles = [entry['title'] for entry in components['notation']['nodes']]
+            self.assertIn(mapping['group']['notation'], comp_titles)
+            self.assertIn('Container boundary (Cockpit)', comp_titles)
+            comp_text = module('text-alternative-from-json').view_text(components, mapping)
+            comp_legend = comp_text.split('## Legend')[1].split('## Relationship key')[0]
+            self.assertIn('- Container boundary (Cockpit) (shape rectangle, dashed group, fill opacity 15%)', comp_legend)
+            self.assertIn('- System boundary (dashed group) (shape rectangle, dashed group, fill opacity 15%)', comp_legend)
 
     def test_dynamic_relationship_labels_stay_between_elements(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -164,6 +183,39 @@ class PipelineTests(unittest.TestCase):
         view['flow'].append('step-missing')
         with self.assertRaises(ValueError):
             generator.view_text(view, theme)
+
+    def test_leaf_lookalike_and_leaf_boundary_color_are_not_grouped_in_legend(self):
+        generator = module('text-alternative-from-json')
+        theme = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
+        for label, notation in (
+            ('lookalike title', 'Container boundary checker'),
+            ('leaf with boundary color', 'Container boundary'),
+        ):
+            with self.subTest(label=label):
+                view = {
+                    'id': 'leaf_check',
+                    'nodes': [{
+                        'id': 'leaf',
+                        'kind': 'container',
+                        'shape': 'rectangle',
+                        'color': 'boundary',
+                        'title': 'Leaf',
+                        'notation': notation,
+                        'children': [],
+                    }],
+                    'notation': {
+                        'nodes': [{
+                            'title': notation,
+                            'shape': 'rectangle',
+                            'color': 'boundary',
+                            'kinds': ['container'],
+                        }],
+                    },
+                }
+                text = generator.view_text(view, theme)
+                legend = text.split('## Legend')[1].split('## Relationship key')[0]
+                self.assertIn(f'- {notation} (shape rectangle, kind container)', legend)
+                self.assertNotIn('dashed group, fill opacity', legend)
 
 
 if __name__ == '__main__':
