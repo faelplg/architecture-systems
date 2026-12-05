@@ -599,7 +599,7 @@ function buildLandscape(products, sources) {
 <section class="s" id="landscape" aria-labelledby="landscape-title">
   <h2 id="landscape-title">${products.length} products, ${current.length} with a current map</h2>
   <ul class="landscape" role="list" aria-label="Products">${nodes}</ul>
-  <p class="key"><span><i class="k-current" aria-hidden="true"></i>Solid outline, product theme, “Current map”: generated map</span><span><i class="k-placeholder" aria-hidden="true"></i>Dashed outline, neutral, “Placeholder”: no model yet</span></p>
+  <p class="key"><span><i class="k-current" aria-hidden="true"></i>Filled dark card, product theme, “Current map”: generated map</span><span><i class="k-placeholder" aria-hidden="true"></i>Dashed outline, neutral, “Placeholder”: no model yet</span></p>
 </section>
 <section class="s" aria-labelledby="how-title">
   <header><p class="label">How this site is made</p><h2 id="how-title">Generated from each product's model</h2></header>
