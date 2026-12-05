@@ -1,0 +1,6 @@
+{
+  "$schema": "https://likec4.dev/schemas/config.json",
+  "name": "demerzel-target",
+  "title": "Demerzel target architecture (proposal)",
+  "extends": "../../themes/demerzel/likec4.config.json"
+}

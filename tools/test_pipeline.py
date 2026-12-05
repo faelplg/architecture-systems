@@ -32,10 +32,11 @@ class PipelineTests(unittest.TestCase):
                 self.assertNotIn('already exists', result.stdout + result.stderr)
                 data = json.loads(output.read_text())
                 exports[label] = data if isinstance(data, list) else [data]
+            # demerzel-theme-light has no sources: an extends target only, never exported.
             self.assertEqual(
                 {model['projectId'] for model in exports['root']},
-                {'demerzel-theme', 'demerzel-architecture-example'})
-            self.assertEqual(len(exports['root']), 2)
+                {'demerzel-theme', 'demerzel-architecture-example', 'demerzel-target'})
+            self.assertEqual(len(exports['root']), 3)
             example = exports['example'][0]
             root_example = next(model for model in exports['root']
                                 if model['projectId'] == example['projectId'])
@@ -43,6 +44,9 @@ class PipelineTests(unittest.TestCase):
                          if model['projectId'] == 'demerzel-theme')
             self.assertEqual(root_example['views'], example['views'])
             self.assertEqual(example['project']['styles'], theme['project']['styles'])
+            # No ad-hoc colours: the proposal uses the generated theme unchanged.
+            proposal = next(model for model in exports['root'] if model['projectId'] == 'demerzel-target')
+            self.assertEqual(proposal['project']['styles'], theme['project']['styles'])
             mapping = json.loads((ROOT / 'themes/demerzel/theme-map.json').read_text())
             for published in example['views'].values():
                 entries = published.get('notation', {}).get('nodes', [])
