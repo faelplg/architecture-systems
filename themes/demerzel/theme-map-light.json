@@ -1,0 +1,304 @@
+{
+  "meta": {
+    "sourceTokens": "tokens/demerzel/tokens.css",
+    "theme": "light",
+    "pendingCrimsonApplied": true,
+    "pendingCrimson": "#F34A5E"
+  },
+  "canvas": {
+    "token": "--dz-parchment",
+    "hex": "#E9E6DD"
+  },
+  "legendPanel": {
+    "token": "--dz-radiant-4",
+    "hex": "#FFF4DA"
+  },
+  "legendText": {
+    "token": "--dz-abyss",
+    "hex": "#05070F"
+  },
+  "legendMuted": {
+    "token": "--dz-graphite-2",
+    "hex": "#363B48"
+  },
+  "surfaces": {
+    "bg": {
+      "token": "--dz-parchment",
+      "hex": "#E9E6DD"
+    },
+    "raised": {
+      "token": "--dz-radiant-4",
+      "hex": "#FFF4DA"
+    },
+    "surface": {
+      "token": "--dz-dominion-4",
+      "hex": "#EAF6FF"
+    }
+  },
+  "elements": {
+    "person": {
+      "fill": {
+        "token": "--dz-graphite-3",
+        "hex": "#525866"
+      },
+      "stroke": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "hiContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "loContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "shape": "person",
+      "border": "solid",
+      "notation": "Person - human actor"
+    },
+    "system": {
+      "fill": {
+        "token": "--dz-deep",
+        "hex": "#0B1430"
+      },
+      "stroke": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "hiContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "loContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "shape": "rectangle",
+      "border": "solid",
+      "notation": "System of interest"
+    },
+    "external-system": {
+      "fill": {
+        "token": "--dz-graphite-2",
+        "hex": "#363B48"
+      },
+      "stroke": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "hiContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "loContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "shape": "rectangle",
+      "border": "dashed",
+      "notation": "External system (dashed outline)"
+    },
+    "container": {
+      "fill": {
+        "token": "--dz-dominion-1",
+        "hex": "#1E2F7A"
+      },
+      "stroke": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "hiContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "loContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "shape": "rectangle",
+      "border": "solid",
+      "notation": "Container",
+      "shapeNotations": {
+        "rectangle": "Container",
+        "browser": "Container (web app)"
+      }
+    },
+    "component": {
+      "fill": {
+        "token": "--dz-graphite-1",
+        "hex": "#1A1F2B"
+      },
+      "stroke": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "hiContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "loContrast": {
+        "token": "--dz-dominion-4",
+        "hex": "#EAF6FF"
+      },
+      "shape": "component",
+      "border": "solid",
+      "notation": "Component"
+    },
+    "datastore": {
+      "fill": {
+        "token": "--dz-radiant-1",
+        "hex": "#8A4A1C"
+      },
+      "stroke": {
+        "token": "--dz-radiant-4",
+        "hex": "#FFF4DA"
+      },
+      "hiContrast": {
+        "token": "--dz-radiant-4",
+        "hex": "#FFF4DA"
+      },
+      "loContrast": {
+        "token": "--dz-radiant-4",
+        "hex": "#FFF4DA"
+      },
+      "shape": "storage",
+      "border": "solid",
+      "notation": "Datastore (cylinder)"
+    },
+    "queue": {
+      "fill": {
+        "token": "--dz-violet",
+        "hex": "#8B6FE0"
+      },
+      "stroke": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "hiContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "loContrast": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "shape": "queue",
+      "border": "solid",
+      "notation": "Queue (pipe)"
+    }
+  },
+  "relationships": {
+    "sync": {
+      "line": {
+        "token": "--dz-dominion-1",
+        "hex": "#1E2F7A"
+      },
+      "label": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "labelBg": {
+        "token": "--dz-parchment",
+        "hex": "#E9E6DD"
+      },
+      "lineStyle": "solid",
+      "arrow": "normal",
+      "notation": "Synchronous call (solid, filled arrow)",
+      "sample": "────▶"
+    },
+    "async": {
+      "line": {
+        "token": "--dz-graphite-3",
+        "hex": "#525866"
+      },
+      "label": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "labelBg": {
+        "token": "--dz-parchment",
+        "hex": "#E9E6DD"
+      },
+      "lineStyle": "dotted",
+      "arrow": "open",
+      "notation": "Asynchronous message (dotted, open arrow)",
+      "sample": "····▷"
+    },
+    "data-flow": {
+      "line": {
+        "token": "--dz-radiant-1",
+        "hex": "#8A4A1C"
+      },
+      "label": {
+        "token": "--dz-abyss",
+        "hex": "#05070F"
+      },
+      "labelBg": {
+        "token": "--dz-parchment",
+        "hex": "#E9E6DD"
+      },
+      "lineStyle": "dashed",
+      "arrow": "crow",
+      "notation": "Data flow (dashed, crow arrow)",
+      "sample": "----<"
+    }
+  },
+  "group": {
+    "color": "boundary",
+    "border": "dashed",
+    "opacity": 15,
+    "stroke": {
+      "token": "--dz-graphite-2",
+      "hex": "#363B48"
+    },
+    "notation": "System boundary (dashed group)",
+    "containerNotation": "Container boundary (dashed group)"
+  },
+  "diff": {
+    "ring": {
+      "source": "element stroke",
+      "width": 3,
+      "inset": 3,
+      "style": "solid"
+    },
+    "removedOutline": {
+      "token": "--dz-graphite-2",
+      "hex": "#363B48",
+      "style": "dashed",
+      "width": 2
+    },
+    "badgeFill": {
+      "token": "--dz-parchment",
+      "hex": "#E9E6DD"
+    },
+    "badgeText": {
+      "token": "--dz-abyss",
+      "hex": "#05070F"
+    },
+    "badgeBorder": {
+      "token": "--dz-abyss",
+      "hex": "#05070F"
+    },
+    "words": {
+      "unchanged": "Unchanged",
+      "proposed": "Proposed",
+      "new": "New",
+      "removed": "Removed",
+      "changed": "Changed"
+    },
+    "formats": {
+      "badge": "{word} · {adr}",
+      "targetBadge": "{word}",
+      "diffLabel": "{word} · {adr}: {text}",
+      "targetLabel": "{word}: {text}"
+    },
+    "notation": {
+      "unchanged": "Unchanged: kind outline only, no badge and no label prefix",
+      "proposed": "Proposed: solid inner ring and badge \"Proposed\"; relation labels start with \"Proposed:\"",
+      "new": "New: solid inner ring and badge \"New · ADR-nnnn\"; relation labels start with \"New · ADR-nnnn:\"",
+      "removed": "Removed: dashed outline, hatched fill, struck-through title and badge \"Removed · ADR-nnnn\"; relation labels start with \"Removed · ADR-nnnn:\"",
+      "changed": "Changed: kind outline only, badge \"Changed · ADR-nnnn\" and a was → becomes line; relation labels start with \"Changed · ADR-nnnn:\""
+    }
+  }
+}

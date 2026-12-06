@@ -12,6 +12,8 @@ Start with the [guide](docs/guide.md), [legend](docs/legend.md),
 The [example](examples/standard-theme/example.c4) is fictional theme test data.
 Its [text alternatives](examples/standard-theme/text-alternatives.md) are generated
 from LikeC4 JSON.
+The [Demerzel target proposal](proposals/demerzel-target/README.md) shows proposed
+v1.0 changes next to Demerzel's current model, with a current-vs-target diff.
 
 ```sh
 bun install --frozen-lockfile

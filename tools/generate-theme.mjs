@@ -109,7 +109,7 @@ function buildMap(raw, overrides, sourceTokens) {
   return {
     meta: {
       sourceTokens,
-      theme: 'dark only',
+      theme: 'dark',
       pendingCrimsonApplied: overrides.has('dz-crimson'),
       pendingCrimson: PENDING_CRIMSON,
     },
@@ -221,6 +221,107 @@ function buildMap(raw, overrides, sourceTokens) {
   };
 }
 
+/**
+ * Light scheme on --dz-parchment. Token names only: hex values are resolved
+ * from the snapshot, never written here. The dark kind fills fail 3:1 on
+ * parchment, so each kind is remapped to a token that passes as a fill, keeping
+ * the dark map's families where one passes (Dominion for system and container,
+ * Radiant for datastore, violet for queue, graphite for people and externals).
+ * Kind names, shapes, borders, line styles and notation stay identical.
+ */
+const LIGHT_SCHEME = {
+  canvas: 'dz-parchment',
+  legendPanel: 'dz-radiant-4',
+  legendText: 'dz-abyss',
+  legendMuted: 'dz-graphite-2',
+  surfaces: { bg: 'dz-parchment', raised: 'dz-radiant-4', surface: 'dz-dominion-4' },
+  elements: {
+    person: { fill: 'dz-graphite-3', stroke: 'dz-dominion-4', hiContrast: 'dz-dominion-4', loContrast: 'dz-dominion-4' },
+    system: { fill: 'dz-deep', stroke: 'dz-dominion-4', hiContrast: 'dz-dominion-4', loContrast: 'dz-dominion-4' },
+    'external-system': { fill: 'dz-graphite-2', stroke: 'dz-dominion-4', hiContrast: 'dz-dominion-4', loContrast: 'dz-dominion-4' },
+    container: { fill: 'dz-dominion-1', stroke: 'dz-dominion-4', hiContrast: 'dz-dominion-4', loContrast: 'dz-dominion-4' },
+    component: { fill: 'dz-graphite-1', stroke: 'dz-dominion-4', hiContrast: 'dz-dominion-4', loContrast: 'dz-dominion-4' },
+    datastore: { fill: 'dz-radiant-1', stroke: 'dz-radiant-4', hiContrast: 'dz-radiant-4', loContrast: 'dz-radiant-4' },
+    queue: { fill: 'dz-violet', stroke: 'dz-abyss', hiContrast: 'dz-abyss', loContrast: 'dz-abyss' },
+  },
+  relationships: {
+    sync: { line: 'dz-dominion-1', label: 'dz-abyss', labelBg: 'dz-parchment' },
+    async: { line: 'dz-graphite-3', label: 'dz-abyss', labelBg: 'dz-parchment' },
+    'data-flow': { line: 'dz-radiant-1', label: 'dz-abyss', labelBg: 'dz-parchment' },
+  },
+  groupStroke: 'dz-graphite-2',
+};
+
+function buildLightMap(dark, raw, overrides) {
+  const t = name => {
+    if (!/^dz-[\w-]+$/.test(name)) throw new Error(`Light scheme must name a token, got ${name}`);
+    return tok(`--${name}`, raw, overrides);
+  };
+  const map = structuredClone(dark);
+  map.meta.theme = 'light';
+  map.canvas = t(LIGHT_SCHEME.canvas);
+  map.legendPanel = t(LIGHT_SCHEME.legendPanel);
+  map.legendText = t(LIGHT_SCHEME.legendText);
+  map.legendMuted = t(LIGHT_SCHEME.legendMuted);
+  map.surfaces = Object.fromEntries(
+    Object.entries(LIGHT_SCHEME.surfaces).map(([key, name]) => [key, t(name)]));
+  for (const [kind, el] of Object.entries(map.elements)) {
+    const scheme = LIGHT_SCHEME.elements[kind];
+    if (!scheme) throw new Error(`Light scheme has no entry for element kind ${kind}`);
+    for (const key of ['fill', 'stroke', 'hiContrast', 'loContrast']) el[key] = t(scheme[key]);
+  }
+  for (const [kind, rel] of Object.entries(map.relationships)) {
+    const scheme = LIGHT_SCHEME.relationships[kind];
+    if (!scheme) throw new Error(`Light scheme has no entry for relationship kind ${kind}`);
+    for (const key of ['line', 'label', 'labelBg']) rel[key] = t(scheme[key]);
+  }
+  map.group.stroke = t(LIGHT_SCHEME.groupStroke);
+  return map;
+}
+
+/**
+ * Proposal and diff marks (Cdo Part 5). Every colour is derived from roles the
+ * contrast script already measures, so no new colour choice exists here:
+ * - the inner ring of a New or Proposed element uses that element kind's own
+ *   stroke (measured as "stroke vs fill");
+ * - the dashed Removed outline uses the group boundary stroke (measured
+ *   against the canvas);
+ * - the badge fill is the canvas and its text and border are the legend text,
+ *   so a badge separates from any kind fill as much as that fill does from the
+ *   canvas.
+ * Words and label formats live here so the renderer, the key strip, the text
+ * alternative and the checks share one source.
+ */
+function addDiffBlock(map) {
+  map.diff = {
+    ring: { source: 'element stroke', width: 3, inset: 3, style: 'solid' },
+    removedOutline: { ...map.group.stroke, style: 'dashed', width: 2 },
+    badgeFill: { ...map.canvas },
+    badgeText: { ...map.legendText },
+    badgeBorder: { ...map.legendText },
+    words: {
+      unchanged: 'Unchanged',
+      proposed: 'Proposed',
+      new: 'New',
+      removed: 'Removed',
+      changed: 'Changed',
+    },
+    formats: {
+      badge: '{word} · {adr}',
+      targetBadge: '{word}',
+      diffLabel: '{word} · {adr}: {text}',
+      targetLabel: '{word}: {text}',
+    },
+    notation: {
+      unchanged: 'Unchanged: kind outline only, no badge and no label prefix',
+      proposed: 'Proposed: solid inner ring and badge "Proposed"; relation labels start with "Proposed:"',
+      new: 'New: solid inner ring and badge "New · ADR-nnnn"; relation labels start with "New · ADR-nnnn:"',
+      removed: 'Removed: dashed outline, hatched fill, struck-through title and badge "Removed · ADR-nnnn"; relation labels start with "Removed · ADR-nnnn:"',
+      changed: 'Changed: kind outline only, badge "Changed · ADR-nnnn" and a was → becomes line; relation labels start with "Changed · ADR-nnnn:"',
+    },
+  };
+}
+
 // Text samples and labels are derived from the same DSL style/arrow mapping.
 function addRelationshipKeys(map) {
   const lines = { solid: '────', dotted: '····', dashed: '----' };
@@ -312,11 +413,11 @@ ${boundary} .mantine-Badge-root {
 `;
 }
 
-function toConfig(map) {
+function toConfig(map, name = 'demerzel-theme', title = 'Demerzel generated theme') {
   return {
     $schema: 'https://likec4.dev/schemas/config.json',
-    name: 'demerzel-theme',
-    title: 'Demerzel generated theme',
+    name,
+    title,
     styles: {
       theme: { colors: toLikeC4Colors(map) },
       defaults: {
@@ -397,27 +498,42 @@ function main() {
   const sourceTokens = repositoryPath.startsWith('../') ? inputPath : repositoryPath;
   const map = buildMap(raw, overrides, sourceTokens);
   addRelationshipKeys(map);
-  mkdirSync(args.out, { recursive: true });
+  const light = buildLightMap(map, raw, overrides);
+  addDiffBlock(map);
+  addDiffBlock(light);
+  const lightOut = resolve(args.out, 'light');
+  mkdirSync(lightOut, { recursive: true });
 
-  const mapPath = resolve(args.out, 'theme-map.json');
-  const configPath = resolve(args.out, 'likec4.config.json');
-  const specPath = resolve(args.out, 'specification.c4');
-  const keyPath = resolve(args.out, 'relationship-key.md');
-  const notationPath = resolve(args.out, 'notation.css');
+  const out = {
+    mapPath: resolve(args.out, 'theme-map.json'),
+    configPath: resolve(args.out, 'likec4.config.json'),
+    specPath: resolve(args.out, 'specification.c4'),
+    keyPath: resolve(args.out, 'relationship-key.md'),
+    notationPath: resolve(args.out, 'notation.css'),
+    lightMapPath: resolve(args.out, 'theme-map-light.json'),
+    lightConfigPath: resolve(lightOut, 'likec4.config.json'),
+    lightNotationPath: resolve(lightOut, 'notation.css'),
+  };
 
-  writeFileSync(mapPath, JSON.stringify(map, null, 2) + '\n');
-  writeFileSync(configPath, JSON.stringify(toConfig(map), null, 2) + '\n');
-  writeFileSync(specPath, toSpecificationC4(map));
-  writeFileSync(keyPath, relationshipKeyMarkdown(map));
-  writeFileSync(notationPath, notationCss(map));
+  writeFileSync(out.mapPath, JSON.stringify(map, null, 2) + '\n');
+  writeFileSync(out.configPath, JSON.stringify(toConfig(map), null, 2) + '\n');
+  writeFileSync(out.specPath, toSpecificationC4(map));
+  writeFileSync(out.keyPath, relationshipKeyMarkdown(map));
+  writeFileSync(out.notationPath, notationCss(map));
+  // The light config has no sources: LikeC4 loads it as an `extends` target
+  // only, so it adds no project to root discovery or export.
+  writeFileSync(out.lightMapPath, JSON.stringify(light, null, 2) + '\n');
+  writeFileSync(out.lightConfigPath, JSON.stringify(
+    toConfig(light, 'demerzel-theme-light', 'Demerzel generated theme (light)'), null, 2) + '\n');
+  writeFileSync(out.lightNotationPath, notationCss(light));
 
   console.log(JSON.stringify({
     tokens: args.tokens,
     pendingCrimsonApplied: overrides.has('dz-crimson'),
-    out: { mapPath, configPath, specPath, keyPath, notationPath },
-    canvas: map.canvas,
+    out,
+    canvas: { dark: map.canvas, light: light.canvas },
     elementFills: Object.fromEntries(
-      Object.entries(map.elements).map(([k, v]) => [k, v.fill]),
+      Object.entries(map.elements).map(([k, v]) => [k, { dark: v.fill, light: light.elements[k].fill }]),
     ),
   }, null, 2));
 }

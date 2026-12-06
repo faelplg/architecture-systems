@@ -1,0 +1,265 @@
+// Current-state model for issue #72, grounded in src/ at de1d2eb.
+// ADR-0001: pinned shared standard consumption (adr-0001-theme-consumption.md).
+model {
+  owner = person 'Owner' {
+    description 'Human who decides scope, acceptance, startup permissions and worktree discard.'
+  }
+  orchestrator = person 'Orchestrator' {
+    description 'Main agent session with the owner; invokes the CLI and accepts work.'
+  }
+  demerzel = system 'Demerzel' {
+    description 'Local dispatch mechanics. Four module boundaries in one Bun CLI process, not independent services.'
+    technology 'Bun / TypeScript'
+    cli = container 'CLI' {
+      description 'src/cli.ts; src/cli/: parse arguments, compose adapters, render text or JSON and exit 0, 1 or 2.'
+      technology 'Bun / TypeScript'
+    }
+    core = container 'Core' {
+      description 'src/core/: resolved tasks, registry, locks, worktrees, preparation and supervision. No Radiant imports.'
+      technology 'TypeScript / Bun FFI'
+      commands = component 'Task commands' {
+        description 'commands/dispatch.ts, resume.ts, status.ts, wait.ts, collect.ts, close.ts: lifecycle operations.'
+      }
+      observation = component 'Observation and recovery' {
+        description 'commands/common.ts: TaskView, report checks, agent mapping and deferred recovery publication.'
+      }
+      task = component 'Task validation and request' {
+        description 'task.ts; types.ts; dependency.ts: validate resolved tasks, writes, dependencies and fixed pointer-only requests.'
+      }
+      registry = component 'Registry I/O' {
+        description 'registry.ts; project.ts; env.ts: project identity, atomic task JSON and registry paths.'
+      }
+      lock = component 'Project and task locks' {
+        description 'lock.ts: libc flock via bun:ffi. Project decisions serialized; task lock spans dispatch preparation.'
+      }
+      preparation = component 'Project preparation' {
+        description 'project-config.ts; prepare.ts: committed argv commands, bounded process groups and identity checks.'
+      }
+      gitOps = component 'Git operations' {
+        description 'git.ts: Git subprocesses for base objects, branch, worktree and ancestry checks.'
+      }
+      backend = component 'Backend contract and identity' {
+        description 'backend.ts; tab.ts; workspace.ts: Backend interface, project workspace lookup and scoped tab ownership.'
+      }
+      config = component 'User configuration' {
+        description 'config.ts; env.ts: validate schema and pass adapter-owned configuration blocks through.'
+      }
+    }
+    herdrBackend = container 'herdr backend' {
+      description 'src/herdr/: implements Core Backend with validated herdr CLI JSON; never creates a project workspace.'
+      technology 'TypeScript / subprocess argv'
+    }
+    radiantIntegration = container 'Radiant integration' {
+      description 'src/radiant/: dispatch preflight and read-only units query. Uses committed contracts, pin gate and user routing.'
+      technology 'TypeScript / Python validators'
+    }
+    registryStore = datastore 'Per-project registry' {
+      description '$XDG_STATE_HOME/demerzel/ or ~/.local/state/demerzel/: projects/<repo>-<path-hash>/tasks, locks, logs and worktrees. Return reports live in task worktrees.'
+      technology 'Local JSON and filesystem'
+    }
+    userConfig = datastore 'User configuration file' {
+      description '$XDG_CONFIG_HOME/demerzel/config.json or ~/.config/demerzel/config.json. User-owned schema 1, herdr and radiant blocks.'
+      technology 'Local JSON'
+    }
+  }
+  herdr = external-system 'herdr' {
+    description 'Local session backend, version 0.9.0 or newer. Existing project workspace; unit tabs, panes and agents.'
+    technology 'External / herdr >=0.9.0'
+  }
+  radiant = external-system 'Radiant' {
+    description 'Pinned checkout supplies validators, capability catalog and adapters; consumer Git holds contracts. User routing.json is read by its validator.'
+    technology 'External / Python >=3.9'
+  }
+  git = external-system 'git' {
+    description 'Local Git executable and consumer repository: committed maps, contracts, refs, branches and worktrees.'
+    technology 'External / Git'
+  }
+  claudeCode = external-system 'Claude Code' {
+    description 'Signed-in local harness launched by herdr. Enters the prepared worktree through a printing hook.'
+    technology 'External / CLI harness'
+  }
+  codex = external-system 'Codex' {
+    description 'Signed-in local harness launched in the prepared worktree by herdr. Startup update check disabled per launch.'
+    technology 'External / CLI harness'
+  }
+  owner .sync demerzel.cli 'invokes commands and explicit human flags'
+  orchestrator .sync demerzel.cli 'dispatches, observes, collects and closes'
+  owner .sync herdr 'clears startup prompts in the unit tab'
+  demerzel.cli .sync demerzel.radiantIntegration 'prepares dispatch or lists units'
+  demerzel.cli .sync demerzel.core 'invokes task commands'
+  demerzel.cli .data-flow demerzel.userConfig 'loads user configuration'
+  demerzel.cli .sync demerzel.herdrBackend 'composes HerdrBackend from herdr config'
+  demerzel.radiantIntegration .sync radiant 'runs read-only validators and reads adapter catalog'
+  demerzel.radiantIntegration .sync git 'reads base map, contract and report-ignore rule'
+  demerzel.radiantIntegration .sync demerzel.core 'uses registry observation and Git helpers for units'
+  demerzel.core .sync demerzel.herdrBackend 'calls Backend interface'
+  demerzel.core .sync git 'resolves project, validates refs and manages worktrees'
+  demerzel.core .data-flow demerzel.registryStore 'reads records and reports; atomically records transitions'
+  demerzel.core .data-flow demerzel.userConfig 'loads schema and adapter blocks'
+  demerzel.herdrBackend .sync herdr 'probes, snapshots, creates tabs, starts and prompts agents, closes tabs'
+  demerzel.herdrBackend .sync git 'checks Claude Code launch identity'
+  herdr .async claudeCode 'starts harness and delivers pointer-only request'
+  herdr .async codex 'starts harness and delivers pointer-only request'
+  claudeCode .data-flow demerzel.registryStore 'writes return report in task worktree'
+  codex .data-flow demerzel.registryStore 'writes return report in task worktree'
+  demerzel.core.commands .sync demerzel.core.task 'validates task, request and dependencies'
+  demerzel.core.commands .sync demerzel.core.registry 'reads and records tasks'
+  demerzel.core.commands .sync demerzel.core.lock 'takes project and task locks'
+  demerzel.core.commands .sync demerzel.core.preparation 'reads committed preparation and runs argv'
+  demerzel.core.commands .sync demerzel.core.gitOps 'creates worktree and preserves branch'
+  demerzel.core.commands .sync demerzel.core.backend 'calls Backend interface'
+  demerzel.core.commands .sync demerzel.core.observation 'builds views and plans recovery'
+  demerzel.core.observation .sync demerzel.core.registry 'reads records; publishes recovery only after refusals'
+  demerzel.core.observation .sync demerzel.core.backend 'reconciles snapshot and tab identity'
+  demerzel.core.registry .data-flow demerzel.registryStore 'atomic JSON, log and worktree paths'
+  demerzel.core.gitOps .sync git 'runs Git argv'
+  demerzel.core.preparation .sync demerzel.core.gitOps 'reads base config and checks identity'
+  demerzel.core.observation .sync demerzel.core.config 'opens project configuration'
+  demerzel.core.config .data-flow demerzel.userConfig 'reads schema 1'
+  demerzel.core.backend .sync demerzel.herdrBackend 'implemented by HerdrBackend'
+}
+views {
+  view index {
+    title 'Demerzel context'
+    description 'Current local actors and external dependencies. Read README.md and generated/text-alternatives.md with this view.'
+    include owner, orchestrator, demerzel, herdr, radiant, git, claudeCode, codex
+    include demerzel -> git with {
+      title 'reads committed inputs and manages worktrees'
+    }
+    autoLayout LeftRight 180 100
+  }
+  view containers {
+    title 'Demerzel containers'
+    description 'Module boundaries in one CLI process; registry and user configuration are local files. No queue or event service.'
+    include owner, orchestrator, demerzel, demerzel.cli, demerzel.core, demerzel.herdrBackend, demerzel.radiantIntegration, demerzel.registryStore, demerzel.userConfig, herdr, radiant, git, claudeCode, codex
+    style demerzel {
+      notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    autoLayout LeftRight 220 100
+  }
+  view core_components {
+    title 'Core components'
+    description 'Real src/core modules. Core is a parent container boundary with visible components, not another system boundary.'
+    include demerzel.core.*, demerzel.herdrBackend, demerzel.registryStore, demerzel.userConfig, git
+    style demerzel {
+      notation 'System boundary (dashed group)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    style demerzel.core {
+      notation 'Container boundary (Core modules)'
+      color boundary
+      border dashed
+      opacity 15%
+    }
+    autoLayout LeftRight 200 100
+  }
+  dynamic view uc_dmz_01 {
+    title 'UC-DMZ-01 - dispatch a unit'
+    description 'Successful Codex example; Claude Code uses the same prepared worktree through its printing hook.'
+    orchestrator .sync demerzel.cli 'dispatch unit ID and chosen rule'
+    demerzel.cli .sync demerzel.radiantIntegration 'prepareDispatch: validate and resolve unit'
+    demerzel.radiantIntegration .sync radiant 'pin gate on caller checkout'
+    radiant .data-flow demerzel.radiantIntegration 'validated pin'
+    demerzel.radiantIntegration .sync git 'resolve base; read committed base map and contract'
+    demerzel.radiantIntegration .sync radiant 'units of committed contract, routing and catalog'
+    radiant .data-flow demerzel.radiantIntegration 'validated unit, rule and catalog'
+    demerzel.radiantIntegration .sync git 'check report ignore'
+    demerzel.radiantIntegration .data-flow demerzel.cli 'resolved Task and provenance'
+    demerzel.cli .sync demerzel.core 'dispatch resolved Task'
+    demerzel.core .sync demerzel.herdrBackend 'probe, snapshot and resolve existing workspace'
+    demerzel.core .data-flow demerzel.registryStore 'after refusals: record decision then launching under locks'
+    demerzel.core .sync git 'create branch and worktree at validated base'
+    demerzel.core .data-flow demerzel.registryStore 'when preparation is configured: record prepare-started, release project lock'
+    demerzel.core .sync git 'when preparation is configured: after committed argv runs in worktree under task lock, check branch and HEAD identity'
+    demerzel.core .data-flow demerzel.registryStore 'when preparation is configured: retake project lock, record results and prepared'
+    demerzel.core .sync demerzel.herdrBackend 'launch, record resources and send request'
+    demerzel.herdrBackend .sync herdr 'create unit tab and start Codex; prompt until working or blocked'
+    herdr .async codex 'start harness and deliver pointer-only request'
+    herdr .data-flow demerzel.herdrBackend 'confirmed resource IDs and prompt outcome'
+    demerzel.core .data-flow demerzel.registryStore 'record launched and request_sent'
+    demerzel.core .data-flow demerzel.cli 'TaskView and exit 0 for confirmed success'
+    demerzel.cli .data-flow orchestrator 'JSON envelope or short text'
+    autoLayout LeftRight 280 100 spline
+  }
+  dynamic view uc_dmz_02 {
+    title 'UC-DMZ-02 - read status and wait for a task'
+    description 'status reads without waiting for locks or writing; wait polls launched or collected tasks until every task settles or timeout.'
+    orchestrator .sync demerzel.cli 'status IDs --json, then wait IDs --timeout ms'
+    demerzel.cli .sync demerzel.core 'status or wait'
+    demerzel.core .data-flow demerzel.registryStore 'read task records; status probes existing half-done task locks'
+    demerzel.core .sync demerzel.herdrBackend 'probe and fresh snapshot on each wait cycle'
+    demerzel.herdrBackend .sync herdr 'status --json and api snapshot'
+    herdr .data-flow demerzel.herdrBackend 'validated agents, tabs and panes'
+    demerzel.herdrBackend .data-flow demerzel.core 'normalized snapshot'
+    demerzel.core .data-flow demerzel.registryStore 'check regular return file inside worktree'
+    demerzel.core .data-flow demerzel.cli 'independent lifecycle, agent, report; exit 0 or 1'
+    demerzel.cli .data-flow orchestrator 'status or settled wait / timeout envelope'
+    autoLayout LeftRight 280 100
+  }
+  dynamic view uc_dmz_03 {
+    title 'UC-DMZ-03 - collect a report'
+    description 'No backend call and no acceptance judgment. Recollection returns current content and digest_changed.'
+    orchestrator .sync demerzel.cli 'collect task ID'
+    demerzel.cli .sync demerzel.core 'collect under project and task locks'
+    demerzel.core .data-flow demerzel.registryStore 'read launched or collected record and confined return file'
+    demerzel.registryStore .data-flow demerzel.core 'report content when present'
+    demerzel.core .data-flow demerzel.registryStore 'record collected with SHA256 digest and timestamp'
+    demerzel.core .data-flow demerzel.cli 'content, path, digest, digest_changed; agent null'
+    demerzel.cli .data-flow orchestrator 'exit 0 report for readback and acceptance'
+    autoLayout LeftRight 280 100
+  }
+  dynamic view uc_dmz_04 {
+    title 'UC-DMZ-04 - close a task'
+    description 'Owned non-working tab example, without discard. Branch and worktree retained. Only a human requests optional worktree removal.'
+    orchestrator .sync demerzel.cli 'close task ID'
+    demerzel.cli .sync demerzel.core 'close under project and task locks'
+    demerzel.core .data-flow demerzel.registryStore 'read record and plan recovery'
+    demerzel.core .sync demerzel.herdrBackend 'probe and snapshot; refuse working or foreign tab'
+    demerzel.herdrBackend .sync herdr 'read current snapshot'
+    herdr .data-flow demerzel.herdrBackend 'tab and agent ownership'
+    demerzel.core .sync demerzel.herdrBackend 'close only owned unit tab if present'
+    demerzel.herdrBackend .sync herdr 'tab close ID'
+    herdr .data-flow demerzel.herdrBackend 'close confirmation or tab_not_found'
+    demerzel.core .data-flow demerzel.registryStore 'record closed, tab ID and last-tab boolean'
+    demerzel.core .data-flow demerzel.cli 'closed TaskView; no branch deletion'
+    demerzel.cli .data-flow orchestrator 'exit 0; branch and worktree retained'
+    autoLayout LeftRight 280 100
+  }
+  dynamic view uc_dmz_05 {
+    title 'UC-DMZ-05 - refuse with no effect'
+    description 'Concrete integration pin mismatch: exit 2 before core dispatch. No task, branch, worktree, tab, workspace or harness call created.'
+    orchestrator .sync demerzel.cli 'dispatch unit ID'
+    demerzel.cli .sync demerzel.radiantIntegration 'prepareDispatch'
+    demerzel.radiantIntegration .sync radiant 'check_project.py on caller checkout'
+    radiant .data-flow demerzel.radiantIntegration 'HOLD pin mismatch; no effect'
+    demerzel.radiantIntegration .data-flow demerzel.cli 'refusal pin-mismatch and next action'
+    demerzel.cli .data-flow orchestrator 'exit 2, ok false, tasks empty'
+    autoLayout LeftRight 280 100
+  }
+  dynamic view uc_dmz_06 {
+    title 'UC-DMZ-06 - resume after a task is blocked'
+    description 'Human clears startup first. Requires launched and request_sent false; unknown is refused. No new session or rebuilt request.'
+    owner .sync herdr 'clear startup prompt directly in unit tab'
+    orchestrator .sync demerzel.cli 'resume task ID'
+    demerzel.cli .sync demerzel.core 'resume under project and task locks'
+    demerzel.core .data-flow demerzel.registryStore 'read stored request'
+    demerzel.core .sync demerzel.herdrBackend 'probe, snapshot and verify launch before send'
+    demerzel.herdrBackend .sync herdr 'read agent state and Claude Code foreground cwd'
+    demerzel.herdrBackend .sync git 'Claude Code only: verify branch and worktree HEAD at base'
+    demerzel.herdrBackend .data-flow demerzel.core 'not blocked and launch identity verified'
+    demerzel.core .data-flow demerzel.registryStore 'record send-started'
+    demerzel.core .sync demerzel.herdrBackend 'send stored request'
+    demerzel.herdrBackend .sync herdr 'agent prompt until working or blocked'
+    herdr .async claudeCode 'deliver initial pointer-only request'
+    herdr .data-flow demerzel.herdrBackend 'confirmed prompt outcome'
+    demerzel.core .data-flow demerzel.registryStore 'record send outcome'
+    demerzel.core .data-flow demerzel.cli 'TaskView with send outcome'
+    demerzel.cli .data-flow orchestrator 'exit 0 confirmed, or 1 blocked or uncertain'
+    autoLayout LeftRight 280 100
+  }
+}

@@ -129,6 +129,137 @@ class PngExportTests(unittest.TestCase):
         self.assertEqual(out[4]['labels'], [])
         self.assertNotIn('class="entry boundary"', out[4]['html'])
 
+    def node_json(self, script, *args):
+        result = subprocess.run(['node', '--input-type=module', '-e', script, *args],
+                                cwd=ROOT, check=True, capture_output=True, text=True)
+        return json.loads(result.stdout)
+
+    def test_proposal_key_rows_follow_the_view_prefix(self):
+        script = (
+            "import { keyHtml, proposalKeyHtml } from './tools/export-png.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const out = {};"
+            "for (const scheme of ['theme-map', 'theme-map-light']) {"
+            "  const theme = JSON.parse(readFileSync(`./themes/demerzel/${scheme}.json`, 'utf8'));"
+            "  out[scheme] = Object.fromEntries(['target_x', 'diff_x', 'index'].map(id => [id, keyHtml([], theme, id)]));"
+            "  out[scheme].canvas = theme.canvas.hex; out[scheme].badge = theme.diff.badgeFill.hex;"
+            "}"
+            "console.log(JSON.stringify(out));"
+        )
+        out = self.node_json(script)
+        for scheme, html in out.items():
+            with self.subTest(scheme=scheme):
+                self.assertIn('Proposal marks', html['target_x'])
+                self.assertIn('data-mark="proposed"', html['target_x'])
+                self.assertNotIn('data-mark="removed"', html['target_x'])
+                for key in ('unchanged', 'new', 'removed', 'changed'):
+                    self.assertIn(f'data-mark="{key}"', html['diff_x'])
+                self.assertIn('New · ADR-nnnn', html['diff_x'])
+                self.assertNotIn('Proposal marks', html['index'])
+                self.assertEqual(html['badge'], html['canvas'])
+                self.assertIn(f"background:{html['badge']}", html['diff_x'])
+
+    def test_export_options_and_view_patterns(self):
+        script = (
+            "import { parseArgs, matchesViews } from './tools/export-png.mjs';"
+            "import { basename } from 'node:path';"
+            "const ok = parseArgs(['--source', 'p', '--scheme', 'light', '--views', 'target_*,diff_*', 'out']);"
+            "const results = { ok: { source: ok.source, scheme: ok.scheme, viewPatterns: ok.viewPatterns,"
+            " theme: basename(ok.theme), output: basename(ok.output) } };"
+            "for (const bad of [['--scheme', 'sepia'], ['--scheme', 'light', '--project', 'p'],"
+            " ['--scheme', 'light', '--theme', 't.json'], ['a', 'b'], ['--nope'],"
+            " ['--scheme', 'dark', '--views', 'target_*', '--views', 'diff_*'], ['--scheme', 'dark', '--scheme', 'light'],"
+            " ['--source', 'a', '--source', 'b']]) {"
+            "  try { parseArgs(bad); results[bad.join(' ')] = 'accepted'; } catch (e) { results[bad.join(' ')] = 'rejected'; }"
+            "}"
+            "results.match = ['target_index', 'diff_containers', 'index', 'xdiff_a'].map(id => matchesViews(id, ['target_*', 'diff_*']));"
+            "results.all = matchesViews('index', []);"
+            "console.log(JSON.stringify(results));"
+        )
+        out = self.node_json(script)
+        self.assertEqual(out['ok'], {'source': 'p', 'scheme': 'light',
+                                     'viewPatterns': ['target_*', 'diff_*'],
+                                     'theme': 'theme-map-light.json', 'output': 'out'})
+        for bad in ('--scheme sepia', '--scheme light --project p',
+                    '--scheme light --theme t.json', 'a b', '--nope',
+                    '--scheme dark --views target_* --views diff_*', '--scheme dark --scheme light',
+                    '--source a --source b'):
+            self.assertEqual(out[bad], 'rejected', bad)
+        self.assertEqual(out['match'], [True, True, False, False])
+        self.assertTrue(out['all'])
+
+    def test_badges_and_cues_from_the_diff_notation(self):
+        script = (
+            "import { badgeText, cueFor, labelFor } from './tools/proposal-renderer/diff-notation.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const diff = JSON.parse(readFileSync('./themes/demerzel/theme-map.json', 'utf8')).diff;"
+            "const cases = [['new','adr-0002'], ['changed','adr-0003'], ['removed','adr-0004'], []];"
+            "const out = {};"
+            "for (const view of ['target_v', 'diff_v', 'index']) out[view] = cases.map(tags => [badgeText(tags, view, diff), cueFor(tags, view)]);"
+            "out.labels = [labelFor('new', 'target_v', diff, { title: 't' }),"
+            "  labelFor('changed', 'target_v', diff, { title: 't', becomes: 'b' }),"
+            "  labelFor('changed', 'diff_v', diff, { adr: 'ADR-0003', change: 'a → b' }),"
+            "  labelFor('removed', 'diff_v', diff, { adr: 'ADR-0004', title: 't' })];"
+            "console.log(JSON.stringify(out));"
+        )
+        out = self.node_json(script)
+        self.assertEqual(out['target_v'], [['Proposed', 'ring'], [None, None], [None, None], [None, None]])
+        self.assertEqual(out['diff_v'], [['New · ADR-0002', 'ring'], ['Changed · ADR-0003', None],
+                                         ['Removed · ADR-0004', 'removed'], [None, None]])
+        self.assertEqual(out['index'], [[None, None]] * 4)
+        self.assertEqual(out['labels'], ['Proposed: t', 'b', 'Changed · ADR-0003: a → b', 'Removed · ADR-0004: t'])
+
+    def test_preview_badges_link_every_marked_element_to_its_adr(self):
+        script = (
+            "import { adrLinkIndex, badgeLinkLabel, REPOSITORY_BLOB } from './tools/proposal-renderer/diff-notation.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const path = '../../proposals/demerzel-target/generated/diff-classification.json';"
+            "const doc = JSON.parse(readFileSync('./proposals/demerzel-target/generated/diff-classification.json', 'utf8'));"
+            "console.log(JSON.stringify({ index: adrLinkIndex({ [path]: doc, 'other/file.json': doc }), base: REPOSITORY_BLOB,"
+            "  labels: [badgeLinkLabel('Proposed', 'ADR-0002'), badgeLinkLabel('New · ADR-0002', 'ADR-0002')],"
+            "  elements: doc.items.filter(i => i.type === 'element').map(i => [i.id, i.adr, i.adrFile]) }));"
+        )
+        out = self.node_json(script)
+        self.assertTrue(out['elements'])
+        expected = {f'{eid}|{adr}': f"{out['base']}proposals/demerzel-target/{adr_file}"
+                    for eid, adr, adr_file in out['elements']}
+        self.assertEqual(out['index'], expected)
+        for url in expected.values():
+            relative = url.removeprefix(out['base'])
+            self.assertTrue((ROOT / relative).is_file(), relative)
+        self.assertEqual(out['labels'], ['Proposed · ADR-0002: open the decision record (new tab)',
+                                         'New · ADR-0002: open the decision record (new tab)'])
+        source = (ROOT / 'tools/proposal-renderer/diff-renderer.tsx').read_text()
+        self.assertIn('<a data-proposal-badge=""', source)
+        self.assertIn('minWidth: 24, minHeight: 24', source)
+
+    def test_simulated_copies_keep_luminance_and_follow_vienot(self):
+        spec = importlib.util.spec_from_file_location('simulate', ROOT / 'tools/simulate-png.py')
+        sim = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sim)
+        contrast = sim.CONTRAST
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'view.png'
+            colours = ((233, 230, 221), (5, 7, 15), (139, 111, 224))
+            PNG.write_png(source, 3, 1, b''.join(bytes((*c, 255)) for c in colours))
+            gray = PNG.read_png(sim.simulate(source, 'gray'))[2]
+            protan = PNG.read_png(sim.simulate(source, 'protanopia'))[2]
+            self.assertTrue((Path(tmp) / 'view-gray.png').is_file())
+            self.assertTrue((Path(tmp) / 'view-protan.png').is_file())
+            for index, colour in enumerate(colours):
+                hex_colour = '#%02X%02X%02X' % colour
+                pixel = gray[index * 4:index * 4 + 4]
+                self.assertEqual(pixel[0], pixel[1])
+                self.assertEqual(pixel[1], pixel[2])
+                self.assertAlmostEqual(contrast.lum_linear([sim.LINEAR[pixel[0]]] * 3),
+                                       contrast.lum_hex(hex_colour), delta=0.005)
+                expected = contrast.simulate('protanopia', hex_colour)
+                for channel in range(3):
+                    self.assertAlmostEqual(sim.LINEAR[protan[index * 4 + channel]], expected[channel], delta=0.01)
+            PNG.write_png(source, 1, 1, bytes((1, 2, 3, 0)))
+            with self.assertRaisesRegex(ValueError, 'not opaque'):
+                sim.simulate(source, 'gray')
+
 
 if __name__ == '__main__':
     unittest.main()
