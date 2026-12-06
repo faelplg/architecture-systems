@@ -9,12 +9,30 @@
  *    sticky and summary-less at 901 and 1280, with the map H1 on the first screen
  *    at 375; plates switch Fit / 50% / 100% with a written current state and
  *    scroll to the diagram content; below 768 the text alternative precedes the plate.
+ *  - Fonts: every @font-face src in site/assets/site.css exists and matches the
+ *    fonts.json sha256; in the browser every vendored face loads from the site's
+ *    /assets/fonts/ URL, and at 1280 the map and landscape H1s have Instrument
+ *    Serif's text width, far from the fallback serif's.
  * Usage: bun run test:a11y [--all]   (--all also scans the sibling pages)
  */
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { serve } from './serve.mjs';
 import { targetSizeFailures } from './target-size.mjs';
+import { fontFaceFailures, readManifest } from './fonts.mjs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'site');
+// H1 text width at 1280 CSS px (58px). Map: Cdo measured "Demerzel current
+// architecture" at about 587 px in Instrument Serif and about 757 px in the
+// Palatino or Georgia class fallback (here: 570 Range, 587 measureText; 760
+// with the woff2 blocked). Landscape "Product landscape": 353 px with the face,
+// 459 px with the fallback.
+const H1_WIDTH = {
+  'demerzel/index.html': { min: 560, max: 620 },
+  'index.html': { min: 330, max: 380 },
+};
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PAGES = ['index.html', 'demerzel/index.html'];
@@ -197,6 +215,64 @@ async function checkPlates(browser, url, problems) {
   }
 }
 
+/** Runs in the page: load every vendored face, report fonts and the H1 text width. */
+async function fontState(faces) {
+  await document.fonts.ready;
+  const loads = await Promise.all(faces.map(async face => {
+    const descriptor = `${face.style} ${face.weight} 16px "${face.family}"`;
+    const loaded = await document.fonts.load(descriptor).catch(() => []);
+    return { ...face, loaded: loaded.length > 0 && loaded.every(font => font.status === 'loaded') };
+  }));
+  const resources = performance.getEntriesByType('resource').map(entry => entry.name);
+  const h1 = document.querySelector('main h1');
+  const range = document.createRange();
+  range.selectNodeContents(h1);
+  const lines = [...range.getClientRects()].filter(rect => rect.width > 0);
+  const style = getComputedStyle(h1);
+  const context = document.createElement('canvas').getContext('2d');
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return {
+    loads, resources, origin: location.origin,
+    h1: { text: h1.textContent.trim(), lines: lines.length, width: range.getBoundingClientRect().width,
+      measure: context.measureText(h1.textContent.trim()).width, font: style.fontFamily, size: style.fontSize },
+  };
+}
+
+async function checkFonts(browser, url, problems) {
+  const manifest = readManifest();
+  for (const problem of fontFaceFailures({ cssPath: join(SITE, 'assets', 'site.css'), siteDir: SITE, manifest })) {
+    problems.push(`fonts: ${problem}`);
+  }
+  const faces = manifest.families.flatMap(family => family.faces.map(face => ({
+    family: family.family, style: face.style, weight: face.weight, file: face.file,
+  })));
+  for (const path of ['index.html', 'demerzel/index.html']) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(url + path, { waitUntil: 'load' });
+    const state = await page.evaluate(fontState, faces);
+    for (const face of state.loads) {
+      const name = `${face.family} ${face.style} ${face.weight}`;
+      // The @font-face src is a single url(), no local(), so a loaded face came from that file.
+      const fetched = state.resources.some(resource => resource.startsWith(state.origin) && resource.endsWith(`/assets/fonts/${face.file}`));
+      if (!face.loaded) problems.push(`${path}: font ${name} did not load`);
+      if (!fetched) problems.push(`${path}: font ${name} was not fetched from /assets/fonts/${face.file}`);
+    }
+    {
+      const { h1 } = state;
+      const band = H1_WIDTH[path];
+      // One line: the text Range width. Wrapped: a single-line canvas measureText at the computed font.
+      const width = h1.lines === 1 ? h1.width : h1.measure;
+      if (width < band.min || width > band.max) {
+        problems.push(`${path} @1280: H1 "${h1.text}" is ${width.toFixed(1)} px wide (${h1.lines} line(s)); expected ${band.min}-${band.max} for Instrument Serif`);
+      }
+      console.log(`${path} @1280px: H1 "${h1.text}" ${h1.size} ${h1.lines} line(s), text width ${h1.width.toFixed(1)} px, canvas measureText ${h1.measure.toFixed(1)} px`);
+    }
+    console.log(`${path} @1280px: ${state.loads.filter(face => face.loaded).length} of ${faces.length} vendored faces loaded from /assets/fonts/`);
+    await context.close();
+  }
+}
+
 async function main() {
   const pages = process.argv.includes('--all') ? [...PAGES, ...EXTRA] : PAGES;
   const { server, url } = await serve();
@@ -235,6 +311,7 @@ async function main() {
     }
     await checkIndex(browser, url, problems);
     await checkPlates(browser, url, problems);
+    await checkFonts(browser, url, problems);
   } finally {
     await browser.close();
     server.close();
@@ -244,7 +321,7 @@ async function main() {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  console.log(`PASS: ${scans} axe scans (${TAGS.join(', ')}), 24x24 targets, 320px reflow on ${pages.length} page(s); side index and plate zoom behaviour`);
+  console.log(`PASS: ${scans} axe scans (${TAGS.join(', ')}), 24x24 targets, 320px reflow on ${pages.length} page(s); side index and plate zoom behaviour; vendored fonts`);
 }
 
 await main();

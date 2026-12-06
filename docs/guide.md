@@ -192,13 +192,17 @@ The native Markdown exporter alone does not satisfy the shared standard.
 
 ### Fonts
 
-Keep LikeC4's bundled IBM Plex Sans Variable for diagram labels and exports.
-This is the supported default in 1.61.1; no remote fonts or local font presence
-are required. Demerzel's Instrument Sans, Instrument Serif, and JetBrains Mono
-tokens remain in the snapshot, but are not activated for this specimen.
-Custom fonts would require locally supplied font files, CSS, and checking both
-layout measurement and rendering. A font substitution is not a prerequisite
-for this increment and must not silently depend on a reviewer's machine.
+Keep LikeC4's bundled IBM Plex Sans Variable for diagram labels and official
+PNG exports. This is the supported default in 1.61.1; no remote fonts or local
+font presence are required, and diagram typography must not depend on a
+reviewer's machine. Demerzel's Instrument Sans, Instrument Serif, and JetBrains
+Mono tokens remain in the snapshot but are not activated in diagrams.
+
+The showcase site does use those three families. Following
+[ADR-0003](adr/0003-vendor-showcase-fonts.md), it loads them from woff2 files
+committed in `tools/showcase/assets/fonts/`, with `font-display: swap`, so site
+typography no longer silently depends on fonts installed on the reviewer's
+machine. See [the showcase guide](showcase.md#fonts).
 
 ## Text alternatives
 

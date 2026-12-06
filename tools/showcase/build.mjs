@@ -18,6 +18,7 @@ import {
 import { exportReviewPngs } from '../export-png.mjs';
 import { classifyHref } from './links.mjs';
 import { pngContentBox } from './png-bbox.mjs';
+import { copyFonts } from './fonts.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteDir = join(root, 'site');
@@ -674,6 +675,7 @@ export async function build() {
   write(join(siteDir, 'decisions', 'index.html'), buildDecisions(adrs, primary));
   write(join(siteDir, 'guide', 'index.html'), buildGuide(primary));
   write(join(siteDir, 'index.html'), buildLandscape(products, sources));
+  copyFonts(join(siteDir, 'assets'));
   for (const asset of ['site.css', 'zoom.js', 'site.js']) {
     copyFileSync(join(root, 'tools/showcase/assets', asset), join(siteDir, 'assets', asset));
   }

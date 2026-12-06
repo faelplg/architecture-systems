@@ -126,6 +126,17 @@ where it sits above the page heading behind a 44 px "On this page" summary, and
 keeps it open from 901 CSS px, where the summary is hidden and the list is
 sticky.
 
+## Fonts
+
+The site uses Demerzel's Instrument Serif, Instrument Sans and JetBrains Mono,
+vendored as woff2 in [`tools/showcase/assets/fonts/`](../tools/showcase/assets/fonts/)
+under the OFL ([ADR-0003](adr/0003-vendor-showcase-fonts.md)). Only the faces
+the stylesheet uses are included. `fonts.json` records each file's upstream URL
+at a pinned commit and its sha256, and each family's `OFL.txt` sits beside it.
+`site.css` declares them with `font-display: swap` before the fallback stacks;
+the build copies the fonts and licences to `site/assets/fonts/`. To change a
+face, replace the file and its manifest entry together.
+
 ## Accessibility
 
 `bun run test:a11y` serves `site/` on a loopback port and, in one Chromium run,
@@ -137,7 +148,10 @@ is closed at 375 and 768 with the map heading above 350 px at 375, and open,
 sticky and summary-less at 901 and 1280; on the containers plate and on
 UC-DMZ-03, Fit is current by default, 50% and 100% move `aria-pressed` and the
 "(current)" label, and each zoom leaves the frame on the stored content box;
-at 375 the text alternative comes before the plate. It then runs the theme contrast command. Pass `--all`
+at 375 the text alternative comes before the plate. For fonts, every
+`@font-face` src must exist in the site and match the `fonts.json` sha256,
+every vendored face must load from `/assets/fonts/`, and at 1280 the map and
+landscape headings must have Instrument Serif's width. It then runs the theme contrast command. Pass `--all`
 (`node tools/showcase/a11y.mjs --all`) to scan the sibling pages too.
 
 Documented two-dimensional scroll regions: the story map, diagram plates and
