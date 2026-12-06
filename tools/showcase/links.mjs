@@ -2,7 +2,9 @@
  * Allowed: https:, http:, mailto:, fragments (#...) and relative paths.
  * Anything else (javascript:, data:, vbscript:, file:, ...), including a scheme
  * hidden behind leading spaces, control characters or HTML entities, throws,
- * so the build fails and names the source file.
+ * so the build fails and names the source file. A network-path reference
+ * (//host, or \\host, or either assembled from entities) also throws: a browser
+ * resolves it against the page's scheme to another origin.
  */
 const ALLOWED_SCHEMES = new Set(['https', 'http', 'mailto']);
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
@@ -36,6 +38,8 @@ export function classifyHref(href, where = 'markdown') {
     if (SCHEME.exec(raw)?.[1].toLowerCase() !== scheme) throw unsafe('obfuscated scheme');
     return { kind: 'absolute', href: raw };
   }
+  // URL parsers treat a backslash like a slash, so \\host and /\host are network paths too.
+  if (seen.replace(/\\/g, '/').startsWith('//')) throw unsafe('protocol-relative (network-path) reference');
   if (/[\u0000-\u001f\u007f]/.test(raw) || raw !== raw.trim()) throw unsafe('control characters or surrounding spaces');
   if (raw.startsWith('#')) return { kind: 'fragment', href: raw };
   return { kind: 'relative', href: raw };

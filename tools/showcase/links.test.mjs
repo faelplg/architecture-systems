@@ -50,3 +50,32 @@ test('the markdown renderer fails the build instead of writing an unsafe anchor'
   assert.throws(() => inline('[x](a.md)', { link: () => 'vbscript:x' }), /scheme vbscript:/);
   assert.equal(inline('[ok](https://example.com)'), '<a href="https://example.com">ok</a>');
 });
+
+const NETWORK_PATHS = [
+  '//attacker.example',
+  '\\\\attacker.example',
+  '/\\attacker.example',
+  '\\/attacker.example',
+  '&#47;&#47;attacker.example',
+  '&#x2F;&#x2f;attacker.example',
+  '&sol;&sol;attacker.example',
+  '/&sol;attacker.example',
+  '/\t/attacker.example',
+];
+
+test('protocol-relative (network-path) references are refused', () => {
+  for (const href of NETWORK_PATHS) {
+    assert.throws(() => classifyHref(href, 'fixture.md'), /Unsafe link [\s\S]* in fixture\.md: protocol-relative/, JSON.stringify(href));
+  }
+  // Single-slash and dot paths stay relative.
+  assert.equal(classifyHref('/docs/x.md').kind, 'relative');
+  assert.equal(classifyHref('./x/y.md').kind, 'relative');
+  assert.equal(classifyHref('../x//y.md').kind, 'relative');
+});
+
+test('the markdown renderer refuses a protocol-relative link instead of emitting it', () => {
+  assert.throws(() => inline('[x](//attacker.example)', { source: 'docs/x.md' }), /Unsafe link "\/\/attacker\.example" in docs\/x\.md: protocol-relative/);
+  assert.throws(() => renderMarkdown('[x](&sol;&sol;attacker.example)'), /protocol-relative/);
+  // A resolver that rewrites to a network path is caught after rewriting too.
+  assert.throws(() => inline('[x](a.md)', { link: () => '//attacker.example/a.md' }), /protocol-relative/);
+});
