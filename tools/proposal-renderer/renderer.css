@@ -1,0 +1,42 @@
+/* Proposal renderer, scheme-neutral: colours arrive as CSS variables set
+   from the selected theme map by diff-renderer.tsx. LikeC4 1.61.1 DOM. */
+
+/* LikeC4 fades group borders with the fill. Keep the measured boundary stroke
+   opaque while preserving the DSL's 15% wash. */
+.likec4-root .likec4-compound-node[data-likec4-color='boundary'] {
+  border-color: var(--proposal-boundary) !important;
+  color: var(--proposal-text);
+  --_compound-color: var(--proposal-text);
+}
+
+/* Removed elements keep their place; the title is struck through as a
+   second, non-colour cue next to the dashed outline and the badge. */
+.react-flow__node:has([data-proposal-cue='removed']) [data-likec4-node-title] {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* The export appends the key outside the image instead of overlaying it. */
+[data-testid='export-page'] .proposal-diagram-key,
+.likec4-static-view .proposal-diagram-key {
+  display: none !important;
+}
+
+/* Leave the bottom-right person silhouette clear of description text. */
+.likec4-root [data-likec4-shape='person'] .likec4-element-description {
+  max-width: calc(100% - 120px);
+}
+
+/* A marked node carries its badge inside the top-right corner (below the ring
+   and any shape cap). Pad the text block below it instead of moving edges. */
+.react-flow__node:has([data-proposal-badge]) .likec4-element-node-data {
+  padding-top: 40px !important;
+  padding-bottom: 12px !important;
+}
+.react-flow__node:has([data-proposal-badge]) :where([data-likec4-shape='storage'], [data-likec4-shape='cylinder']) .likec4-element-node-data,
+.react-flow__node:has([data-proposal-badge]) :where([data-likec4-shape='storage'], [data-likec4-shape='cylinder']).likec4-element-node-data {
+  padding-top: 60px !important;
+}
+.react-flow__node:has([data-proposal-badge]) :where([data-likec4-shape='browser'], [data-likec4-shape='mobile']) .likec4-element-node-data {
+  padding-top: 54px !important;
+}

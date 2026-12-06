@@ -129,6 +129,82 @@ class PngExportTests(unittest.TestCase):
         self.assertEqual(out[4]['labels'], [])
         self.assertNotIn('class="entry boundary"', out[4]['html'])
 
+    def node_json(self, script, *args):
+        result = subprocess.run(['node', '--input-type=module', '-e', script, *args],
+                                cwd=ROOT, check=True, capture_output=True, text=True)
+        return json.loads(result.stdout)
+
+    def test_proposal_key_rows_follow_the_view_prefix(self):
+        script = (
+            "import { keyHtml, proposalKeyHtml } from './tools/export-png.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const out = {};"
+            "for (const scheme of ['theme-map', 'theme-map-light']) {"
+            "  const theme = JSON.parse(readFileSync(`./themes/demerzel/${scheme}.json`, 'utf8'));"
+            "  out[scheme] = Object.fromEntries(['target_x', 'diff_x', 'index'].map(id => [id, keyHtml([], theme, id)]));"
+            "  out[scheme].canvas = theme.canvas.hex; out[scheme].badge = theme.diff.badgeFill.hex;"
+            "}"
+            "console.log(JSON.stringify(out));"
+        )
+        out = self.node_json(script)
+        for scheme, html in out.items():
+            with self.subTest(scheme=scheme):
+                self.assertIn('Proposal marks', html['target_x'])
+                self.assertIn('data-mark="proposed"', html['target_x'])
+                self.assertNotIn('data-mark="removed"', html['target_x'])
+                for key in ('unchanged', 'new', 'removed', 'changed'):
+                    self.assertIn(f'data-mark="{key}"', html['diff_x'])
+                self.assertIn('New · ADR-nnnn', html['diff_x'])
+                self.assertNotIn('Proposal marks', html['index'])
+                self.assertEqual(html['badge'], html['canvas'])
+                self.assertIn(f"background:{html['badge']}", html['diff_x'])
+
+    def test_export_options_and_view_patterns(self):
+        script = (
+            "import { parseArgs, matchesViews } from './tools/export-png.mjs';"
+            "import { basename } from 'node:path';"
+            "const ok = parseArgs(['--source', 'p', '--scheme', 'light', '--views', 'target_*,diff_*', 'out']);"
+            "const results = { ok: { source: ok.source, scheme: ok.scheme, viewPatterns: ok.viewPatterns,"
+            " theme: basename(ok.theme), output: basename(ok.output) } };"
+            "for (const bad of [['--scheme', 'sepia'], ['--scheme', 'light', '--project', 'p'],"
+            " ['--scheme', 'light', '--theme', 't.json'], ['a', 'b'], ['--nope']]) {"
+            "  try { parseArgs(bad); results[bad.join(' ')] = 'accepted'; } catch (e) { results[bad.join(' ')] = 'rejected'; }"
+            "}"
+            "results.match = ['target_index', 'diff_containers', 'index', 'xdiff_a'].map(id => matchesViews(id, ['target_*', 'diff_*']));"
+            "results.all = matchesViews('index', []);"
+            "console.log(JSON.stringify(results));"
+        )
+        out = self.node_json(script)
+        self.assertEqual(out['ok'], {'source': 'p', 'scheme': 'light',
+                                     'viewPatterns': ['target_*', 'diff_*'],
+                                     'theme': 'theme-map-light.json', 'output': 'out'})
+        for bad in ('--scheme sepia', '--scheme light --project p',
+                    '--scheme light --theme t.json', 'a b', '--nope'):
+            self.assertEqual(out[bad], 'rejected', bad)
+        self.assertEqual(out['match'], [True, True, False, False])
+        self.assertTrue(out['all'])
+
+    def test_badges_and_cues_from_the_diff_notation(self):
+        script = (
+            "import { badgeText, cueFor, labelFor } from './tools/proposal-renderer/diff-notation.mjs';"
+            "import { readFileSync } from 'node:fs';"
+            "const diff = JSON.parse(readFileSync('./themes/demerzel/theme-map.json', 'utf8')).diff;"
+            "const cases = [['new','adr-0002'], ['changed','adr-0003'], ['removed','adr-0004'], []];"
+            "const out = {};"
+            "for (const view of ['target_v', 'diff_v', 'index']) out[view] = cases.map(tags => [badgeText(tags, view, diff), cueFor(tags, view)]);"
+            "out.labels = [labelFor('new', 'target_v', diff, { title: 't' }),"
+            "  labelFor('changed', 'target_v', diff, { title: 't', becomes: 'b' }),"
+            "  labelFor('changed', 'diff_v', diff, { adr: 'ADR-0003', change: 'a → b' }),"
+            "  labelFor('removed', 'diff_v', diff, { adr: 'ADR-0004', title: 't' })];"
+            "console.log(JSON.stringify(out));"
+        )
+        out = self.node_json(script)
+        self.assertEqual(out['target_v'], [['Proposed', 'ring'], [None, None], [None, None], [None, None]])
+        self.assertEqual(out['diff_v'], [['New · ADR-0002', 'ring'], ['Changed · ADR-0003', None],
+                                         ['Removed · ADR-0004', 'removed'], [None, None]])
+        self.assertEqual(out['index'], [[None, None]] * 4)
+        self.assertEqual(out['labels'], ['Proposed: t', 'b', 'Changed · ADR-0003: a → b', 'Removed · ADR-0004: t'])
+
 
 if __name__ == '__main__':
     unittest.main()

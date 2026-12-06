@@ -11,6 +11,7 @@
     "preview": "likec4 start examples/standard-theme",
     "test": "python3 -m unittest discover -s tools -p \"test_*.py\" && node --test tools/showcase/facts.test.mjs tools/showcase/markdown.test.mjs tools/showcase/target-size.test.mjs tools/showcase/links.test.mjs tools/showcase/plate-zoom.test.mjs tools/showcase/fonts.test.mjs",
     "export:png": "node tools/export-png.mjs",
+    "export:png:proposal": "node tools/export-png.mjs --source proposals/demerzel-target --scheme dark --views 'target_*,diff_*' .generated/review && node tools/export-png.mjs --source proposals/demerzel-target --scheme light --views 'target_*,diff_*' .generated/review",
     "build": "node tools/showcase/build.mjs && node --test tools/showcase/facts.test.mjs",
     "test:a11y": "node tools/showcase/a11y.mjs && python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map.json",
     "preview:site": "node tools/showcase/serve.mjs"
