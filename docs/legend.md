@@ -43,3 +43,30 @@ Every rendered view includes element notation and the relationship key, includin
 exports. Show at least the kinds present. The example customization shows the
 complete relationship key. Each published view also links its generated text
 alternative. Use `--dark --notation --notation-text full` for review exports.
+
+## Proposal and diff marks
+
+Future-architecture proposals under `proposals/` publish two kinds of views.
+A `target_*` view shows the proposed state; a `diff_*` view shows the current
+model with every proposed change marked. Marks add a shape cue and written
+words to the kind's own outline and colour, never a colour alone and never a
+new palette entry. Words, label formats and colours come from the `diff` block
+of the generated theme map, in both schemes.
+
+| Mark | Element | Relation label | Views |
+| --- | --- | --- | --- |
+| Unchanged | Kind outline only, no badge | Relation title | Both |
+| Proposed | Solid 3px inner ring, badge `Proposed` | `Proposed: <title>` | `target_*` |
+| New | Solid 3px inner ring, badge `New · ADR-nnnn` | `New · ADR-nnnn: <title>` | `diff_*` |
+| Removed | Dashed outline, hatched fill, struck-through title, badge `Removed · ADR-nnnn`; stays in place | `Removed · ADR-nnnn: <title>` | `diff_*` |
+| Changed | Kind outline only, badge `Changed · ADR-nnnn`, a `was → becomes` line | `Changed · ADR-nnnn: <was → becomes>` | `diff_*` |
+
+The inner ring sits 3px inside the kind outline in that kind's stroke colour,
+so New reads as a double solid outline. A dashed outline always means Removed
+(or an external system, by kind), never New or Proposed. In a target view a
+Changed item simply shows its target value, and Removed items are absent.
+The badge sits inside the element's top-right corner, so arrowheads that end on
+the outline never meet it. Each ADR id resolves to a file in the proposal's
+`adr/` directory. Proposal views add these rows to the exported key strip and a
+"Proposal marks" block to the generated text alternative, whose `## Proposed`
+or `## Diff` section lists every marked item with its ADR link.

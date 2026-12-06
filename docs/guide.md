@@ -4,9 +4,8 @@ Use LikeC4 1.61.1 for canonical product diagrams, as decided in
 [ADR-0001](adr/0001-use-likec4.md). Keep each product's current-state model,
 `UC-*-nn` use cases, prose, and product MADR ADRs under its own
 `docs/architecture/`, following [ADR-0002](adr/0002-hybrid-placement.md).
-Architecture-systems owns this standard, the shared themes and the
-[generated showcase](showcase.md). A later increment adds future-architecture
-proposals.
+Architecture-systems owns this standard, the shared themes, the
+[generated showcase](showcase.md) and future-architecture proposals.
 
 ## Model and prose
 
@@ -54,8 +53,11 @@ python3 tools/text-alternative-from-json.py .generated/likec4.json examples/stan
 ```
 
 Bare `npx likec4@1.61.1 export json --pretty --skip-layout` from the repo
-root discovers `demerzel-theme` and `demerzel-architecture-example` once each,
-with unique names and no duplicate-project warning. The example config uses
+root discovers `demerzel-theme`, `demerzel-architecture-example` and the
+`demerzel-target` proposal once each, with unique names and no
+duplicate-project warning. The generated light config
+(`themes/demerzel/light/likec4.config.json`, project `demerzel-theme-light`)
+has no sources: it is only an `extends` target and never exported. The example config uses
 LikeC4's `extends` to inherit the generated theme config and gives the example
 its own name. It contains no palette. The specification remains a symlink to
 the generated file, so there is no second set of colours to maintain.
@@ -98,8 +100,35 @@ label/background, legend text/panel, and group stroke/canvas. Every row must mee
 3:1 for graphics or 4.5:1 for text in normal vision, protanopia, and deuteranopia.
 The simulations use clamped linear RGB with the documented Vienot matrices.
 They measure the palette, not rendered anti-aliasing or line routing.
-The initial result is 44 PASS, 0 FAIL. The tightest text pair is container
-description under deuteranopia, 4.59:1. Run the command for the complete table.
+With a `diff` block it also measures the Removed outline against the canvas,
+the badge text against the badge fill, the badge border against the canvas, the
+inner ring (kind stroke) against each kind fill, and the badge fill against
+each kind fill. Each map has 61 rows, all PASS. In the dark map the tightest
+text pair is container description under deuteranopia, 4.59:1. In the light
+map the tightest pair is the queue fill (`--dz-violet`) against the parchment
+canvas, and so the badge against the queue, 3.03:1. Run both commands for the
+complete tables:
+
+```sh
+python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map.json
+python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map-light.json
+```
+
+### Light theme map
+
+`bun run generate` also writes `theme-map-light.json`, `light/likec4.config.json`
+and `light/notation.css` from the same token snapshot. The light scheme table in
+the generator names tokens only; a literal hex there is an error. The canvas is
+`--dz-parchment` and the group boundary stroke `--dz-graphite-2`. The dark kind
+fills fail 3:1 on parchment, so each kind maps to a passing token while keeping
+the dark map's families: person `--dz-graphite-3`, system `--dz-deep`, external
+system `--dz-graphite-2`, container `--dz-dominion-1`, component
+`--dz-graphite-1`, datastore `--dz-radiant-1`, queue `--dz-violet`. Kind names,
+shapes, outlines, line styles and notation are identical in both schemes. The
+queue stays on violet because no other token passes as a queue fill; its pipe
+shape and notation separate it from the datastore cylinder, so it carries no
+extra word. `specification.c4` stays single: its base colours only register
+names.
 
 ## Renderer decisions and limits
 
@@ -254,3 +283,63 @@ with element notation and relationship key visible, plus grayscale and, when
 available, protanopia and deuteranopia variants. Check that no label covers a
 line or element and every arrow touches its target. Rafael approves the
 screenshots and merges. Automated validation does not close these human gates.
+
+## Future-architecture proposals
+
+A proposal shows a product's target architecture next to its current state
+without editing the product repository. `proposals/<product>-target/` holds:
+
+- `baseline.json`: repository, pull request, commit, path and sha256 of the
+  product's current `model.c4`.
+- `model/current/model.c4`: a byte-identical copy written by
+  `python3 tools/vendor-baseline.py --write` (needs `DEMERZEL_ROOT`). Never edit
+  it; re-pin by changing `commit` and running `--write` again. `--check` compares
+  the sha256 offline and, when `DEMERZEL_ROOT` is set, the bytes at the pin.
+- `model/delta.c4`: the target delta. New elements and relations carry
+  `#new #adr-nnnn`. Existing items get `extend` blocks with `#changed` or
+  `#removed`, one ADR tag, and for Changed items `field`, `was`, `becomes` and
+  `change` metadata (`was → becomes` with U+2192). A relation `extend` names its
+  kind and current title.
+- `model/views.c4`: `target_*` and `diff_*` views. Only these prefixes are
+  published; the vendored current views stay in the project unpublished. Labels
+  set with `with { title }` and `with { description }` follow the formats of the
+  [legend](legend.md#proposal-and-diff-marks).
+- `adr/adr-nnnn-*.md`: MADR files numbered in the product's own sequence, so
+  they move to the product repository unchanged when implemented.
+- `generated/`: the text alternative and `diff-classification.json`.
+
+`tools/target-diff.py` classifies New, Changed and Removed structurally by
+comparing the target model with the vendored current model in a temporary
+project, so a mark cannot drift from the models. Its check fails on an untagged
+structural change, a status tag on an unchanged item, a `was` that differs from
+the current value, a missing ADR file, a label or description that differs from
+the declared mark, a Removed item in a target view, an ad-hoc colour, or stale
+generated files. An edge takes the status of its direct relation; a pure
+roll-up takes the status its relations share, and a roll-up with mixed statuses
+fails, so exclude the lower-level relation from that view.
+
+`bun run check` covers proposals offline: it validates the proposal, validates
+the vendored current model in a temporary project (and
+`$DEMERZEL_ROOT/docs/architecture` when `DEMERZEL_ROOT` is set), regenerates the
+committed text and classification, and runs the consistency check and tests. A
+layout test keeps every proposal edge label clear of leaf nodes, group frame
+lines and other labels.
+
+`bun run export:png:proposal` writes opaque dark and light review PNGs of the
+proposal views to `.generated/review/`, named `<view>-<scheme>.png`. It renders
+with `tools/proposal-renderer/` bound to that scheme's theme map, appends the
+key strip with the proposal marks, and flattens onto that scheme's canvas. A
+light export uses a temporary project that extends the light config and links
+the proposal's sources, so no light project joins root discovery. Any project
+can be exported the same way:
+
+```sh
+node tools/export-png.mjs --source examples/standard-theme --scheme light .generated/review
+python3 tools/simulate-png.py .generated/review/diff_containers-dark.png
+```
+
+`simulate-png.py` writes grayscale, protanopia and deuteranopia copies with the
+contrast script's matrices. They are review aids, not gates. The proposal
+renderer depends on LikeC4 1.61.1's `ElementShape` slot and DOM, like
+`notation.css`; recheck the PNGs on every upgrade. Rendered PNGs still need
+Cdo's review and Rafael's screenshot approval before merge.
