@@ -7,10 +7,15 @@
     "generate:text": "likec4 export json examples/standard-theme --pretty --skip-layout -o .generated/likec4.json && python3 tools/text-alternative-from-json.py .generated/likec4.json examples/standard-theme/text-alternatives.md",
     "check": "bun run generate && git diff --exit-code -- themes/demerzel && python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map.json && likec4 validate examples/standard-theme && bun run generate:text && git diff --exit-code -- examples/standard-theme/text-alternatives.md && bun run test",
     "preview": "likec4 start examples/standard-theme",
-    "test": "python3 -m unittest discover -s tools -p \"test_*.py\"",
-    "export:png": "node tools/export-png.mjs"
+    "test": "python3 -m unittest discover -s tools -p \"test_*.py\" && node --test tools/showcase/facts.test.mjs tools/showcase/markdown.test.mjs tools/showcase/target-size.test.mjs tools/showcase/links.test.mjs tools/showcase/plate-zoom.test.mjs tools/showcase/fonts.test.mjs",
+    "export:png": "node tools/export-png.mjs",
+    "build": "node tools/showcase/build.mjs && node --test tools/showcase/facts.test.mjs",
+    "test:a11y": "node tools/showcase/a11y.mjs && python3 tools/likec4-theme-contrast.py themes/demerzel/theme-map.json",
+    "preview:site": "node tools/showcase/serve.mjs"
   },
   "devDependencies": {
-    "likec4": "1.61.1"
+    "@axe-core/playwright": "4.14.1",
+    "likec4": "1.61.1",
+    "playwright": "1.64.1"
   }
 }

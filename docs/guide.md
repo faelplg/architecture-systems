@@ -4,8 +4,9 @@ Use LikeC4 1.61.1 for canonical product diagrams, as decided in
 [ADR-0001](adr/0001-use-likec4.md). Keep each product's current-state model,
 `UC-*-nn` use cases, prose, and product MADR ADRs under its own
 `docs/architecture/`, following [ADR-0002](adr/0002-hybrid-placement.md).
-Architecture-systems owns this standard and the shared themes. A later increment
-adds the generated showcase and future-architecture proposals.
+Architecture-systems owns this standard, the shared themes and the
+[generated showcase](showcase.md). A later increment adds future-architecture
+proposals.
 
 ## Model and prose
 
@@ -191,13 +192,17 @@ The native Markdown exporter alone does not satisfy the shared standard.
 
 ### Fonts
 
-Keep LikeC4's bundled IBM Plex Sans Variable for diagram labels and exports.
-This is the supported default in 1.61.1; no remote fonts or local font presence
-are required. Demerzel's Instrument Sans, Instrument Serif, and JetBrains Mono
-tokens remain in the snapshot, but are not activated for this specimen.
-Custom fonts would require locally supplied font files, CSS, and checking both
-layout measurement and rendering. A font substitution is not a prerequisite
-for this increment and must not silently depend on a reviewer's machine.
+Keep LikeC4's bundled IBM Plex Sans Variable for diagram labels and official
+PNG exports. This is the supported default in 1.61.1; no remote fonts or local
+font presence are required, and diagram typography must not depend on a
+reviewer's machine. Demerzel's Instrument Sans, Instrument Serif, and JetBrains
+Mono tokens remain in the snapshot but are not activated in diagrams.
+
+The showcase site does use those three families. Following
+[ADR-0003](adr/0003-vendor-showcase-fonts.md), it loads them from woff2 files
+committed in `tools/showcase/assets/fonts/`, with `font-display: swap`, so site
+typography no longer silently depends on fonts installed on the reviewer's
+machine. See [the showcase guide](showcase.md#fonts).
 
 ## Text alternatives
 
@@ -231,8 +236,10 @@ cache. Check the installed Playwright version with
 uses 1.64.1. If its matching browser is missing, run
 `npx playwright@1.64.1 install chromium-headless-shell` from this local
 checkout, using the version actually installed. This populates the user cache;
-it does not install a global npm package. Do not add browsers or PNG export to
-CI. `bun run check` tests compositing, opacity, and append geometry using tiny
+it does not install a global npm package. The `check` CI job installs no
+browser and exports no PNG. The separate `showcase` job installs Chromium to
+build the site, whose plates are official exports, and to run its
+accessibility checks (see the [showcase notes](showcase.md)). `bun run check` tests compositing, opacity, and append geometry using tiny
 stdlib-generated fixtures and needs no browser.
 
 The Operator description is constrained to the left of LikeC4's bottom-right

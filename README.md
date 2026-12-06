@@ -21,4 +21,14 @@ bun run check
 
 LikeC4 is pinned to 1.61.1. Themes under `themes/` are generated from the
 committed token snapshot. See the guide for preview, PNG export, and visual
-approval requirements. The production model and showcase arrive in later issues.
+approval requirements.
+
+The showcase is generated into ignored `site/`: a product landscape and the
+Demerzel map, fetched at the commit pinned in `showcase/products.json`. See
+[the showcase notes](docs/showcase.md).
+
+```sh
+bun run build          # generate site/
+bun run test:a11y      # axe, target size, reflow and contrast
+bun run preview:site   # serve site/ on http://127.0.0.1:4173/
+```

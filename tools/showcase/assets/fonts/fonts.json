@@ -1,0 +1,104 @@
+{
+  "note": "Fonts vendored for the showcase site. Each file is the upstream woff2 at a pinned commit; tools/showcase/fonts.mjs checks every @font-face src and these hashes.",
+  "families": [
+    {
+      "family": "Instrument Sans",
+      "license": "OFL-1.1",
+      "licenseFile": "instrument-sans/OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/OFL.txt",
+      "licenseSha256": "9e27a72ed30eb49a08678f6a5d6ed98ec7ba5368f541637ee0683ec9134ef966",
+      "faces": [
+        {
+          "file": "instrument-sans/InstrumentSans-Regular.woff2",
+          "weight": 400,
+          "style": "normal",
+          "bytes": 34628,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/webfonts/InstrumentSans-Regular.woff2",
+          "sha256": "f28af62faa9eec1e5482cf6e2a3e06bc865fa2fa6937bd56c14d2be23c9b4c46"
+        },
+        {
+          "file": "instrument-sans/InstrumentSans-Italic.woff2",
+          "weight": 400,
+          "style": "italic",
+          "bytes": 36092,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/webfonts/InstrumentSans-Italic.woff2",
+          "sha256": "750fba53fe56ab6c521dbe376cae165b9fe43891df9132099b2dfd41f4d82afe"
+        },
+        {
+          "file": "instrument-sans/InstrumentSans-Medium.woff2",
+          "weight": 500,
+          "style": "normal",
+          "bytes": 35580,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/webfonts/InstrumentSans-Medium.woff2",
+          "sha256": "65d25fc111c40fd6b481d9db860af365730752228dfd8a246e79648d8a01f02a"
+        },
+        {
+          "file": "instrument-sans/InstrumentSans-SemiBold.woff2",
+          "weight": 600,
+          "style": "normal",
+          "bytes": 35812,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/webfonts/InstrumentSans-SemiBold.woff2",
+          "sha256": "04235f235483213906d69cafb7a87ee197adaffacb081c8a7f809d00f9b353cd"
+        },
+        {
+          "file": "instrument-sans/InstrumentSans-Bold.woff2",
+          "weight": 700,
+          "style": "normal",
+          "bytes": 35352,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-sans/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/webfonts/InstrumentSans-Bold.woff2",
+          "sha256": "3e67cdb08813ada42a8a58190c2082f60862ec84bf3d2a5033002d8475efc8da"
+        }
+      ]
+    },
+    {
+      "family": "Instrument Serif",
+      "license": "OFL-1.1",
+      "licenseFile": "instrument-serif/OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/Instrument/instrument-serif/65c0ef225f386a3c7e87570a4aa9cc0262c2fd81/OFL.txt",
+      "licenseSha256": "129ed7618959716959f2941fdd5b49e0ad6e6c1d78726761786a00253d865521",
+      "faces": [
+        {
+          "file": "instrument-serif/InstrumentSerif-Regular.woff2",
+          "weight": 400,
+          "style": "normal",
+          "bytes": 27440,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-serif/65c0ef225f386a3c7e87570a4aa9cc0262c2fd81/fonts/webfonts/InstrumentSerif-Regular.woff2",
+          "sha256": "ca21b99b0d6b88a0dc34cebfe48104611e5c7f8f92746bed26c37aa470174322"
+        },
+        {
+          "file": "instrument-serif/InstrumentSerif-Italic.woff2",
+          "weight": 400,
+          "style": "italic",
+          "bytes": 28096,
+          "url": "https://raw.githubusercontent.com/Instrument/instrument-serif/65c0ef225f386a3c7e87570a4aa9cc0262c2fd81/fonts/webfonts/InstrumentSerif-Italic.woff2",
+          "sha256": "4f7aacc18d491dea8778bbc591db87b9455625899ed5f913957e7fd82604c294"
+        }
+      ]
+    },
+    {
+      "family": "JetBrains Mono",
+      "license": "OFL-1.1",
+      "licenseFile": "jetbrains-mono/OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/OFL.txt",
+      "licenseSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+      "faces": [
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Regular.woff2",
+          "weight": 400,
+          "style": "normal",
+          "bytes": 92164,
+          "url": "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/webfonts/JetBrainsMono-Regular.woff2",
+          "sha256": "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2"
+        },
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Medium.woff2",
+          "weight": 500,
+          "style": "normal",
+          "bytes": 93824,
+          "url": "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/webfonts/JetBrainsMono-Medium.woff2",
+          "sha256": "086c48dfbea9ddaff1320f7e09399b8e2924e88ce67453721255db3bdbb5a353"
+        }
+      ]
+    }
+  ]
+}

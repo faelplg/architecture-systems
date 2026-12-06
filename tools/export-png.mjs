@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /** Official review export: LikeC4 PNG + separate generated key + opaque canvas.
  * Uses only LikeC4's existing Playwright dependency and Python's standard library.
- * Usage: bun run export:png [output-directory]
+ * Usage: bun run export:png [output-directory] [--workspace DIR] [--source PATH]
+ *          [--project NAME] [--theme THEME_MAP] [--view VIEW_ID ...]
+ * Defaults export every view of the fictional example with the generated theme.
+ * The showcase build passes a fetched product checkout as --workspace, so LikeC4
+ * picks up that product's own app config and customization.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,8 +31,8 @@ function defaultFonts() {
   return cachedFonts ??= readFileSync(fontsPath, 'utf8');
 }
 
-function run(command, args) {
-  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
+function run(command, args, cwd = root) {
+  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} failed: ${result.signal ?? result.status}`);
 }
@@ -82,30 +86,78 @@ export function keyHtml(labelsOrHasBoundary, themeConfig = defaultTheme()) {
     </style><main>${boundary}<h2>Relationship key</h2>${relationships}</main></html>`;
 }
 
-async function main() {
-  if (process.argv.length > 3) throw new Error('Usage: bun run export:png [output-directory]');
-  const output = resolve(process.argv[2] ?? join(root, '.generated/png'));
-  const theme = defaultTheme();
+export function parseArgs(argv) {
+  const options = { output: undefined, workspace: root, source: 'examples/standard-theme',
+    project: undefined, theme: themePath, views: [] };
+  const valued = { '--workspace': 'workspace', '--source': 'source', '--project': 'project', '--theme': 'theme' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--view') {
+      const id = argv[++i];
+      if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`--view needs a stable view ID, got ${id}`);
+      options.views.push(id);
+    } else if (valued[arg]) {
+      const value = argv[++i];
+      if (!value) throw new Error(`${arg} needs a value`);
+      options[valued[arg]] = value;
+    } else if (!arg.startsWith('--') && options.output === undefined) {
+      options.output = arg;
+    } else {
+      throw new Error(`Unknown argument ${arg}. Usage: bun run export:png [output-directory] [--workspace DIR] [--source PATH] [--project NAME] [--theme THEME_MAP] [--view VIEW_ID ...]`);
+    }
+  }
+  options.workspace = resolve(options.workspace);
+  options.theme = resolve(options.theme);
+  options.output = resolve(options.output ?? join(root, '.generated/png'));
+  return options;
+}
+
+function findPng(directory, id) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      const found = findPng(path, id);
+      if (found) return found;
+    } else if (entry.name === `${id}.png`) {
+      return path;
+    }
+  }
+  return undefined;
+}
+
+export async function exportReviewPngs(options) {
+  const { output, workspace, source, project, views: wanted } = options;
+  const theme = options.theme === themePath ? defaultTheme() : JSON.parse(readFileSync(options.theme, 'utf8'));
+  const projectArgs = project ? ['--project', project] : [];
+  const filterArgs = wanted.flatMap(id => ['--filter', id]);
   const temporary = mkdtempSync(join(tmpdir(), 'architecture-review-'));
   let browser;
+  const written = [];
   try {
     const modelPath = join(temporary, 'model.json');
     const rawDirectory = join(temporary, 'raw');
-    run(process.execPath, [likec4, 'export', 'json', 'examples/standard-theme',
-      '--pretty', '--skip-layout', '-o', modelPath]);
-    run(process.execPath, [likec4, 'export', 'png', 'examples/standard-theme',
-      '--dark', '--notation', '--notation-text', 'full', '--flat', '-o', rawDirectory]);
+    run(process.execPath, [likec4, 'export', 'json', source, ...projectArgs,
+      '--pretty', '--skip-layout', '-o', modelPath], workspace);
+    run(process.execPath, [likec4, 'export', 'png', source, ...projectArgs, ...filterArgs,
+      '--dark', '--notation', '--notation-text', 'full', '--flat', '-o', rawDirectory], workspace);
     const data = JSON.parse(readFileSync(modelPath, 'utf8'));
     const models = Array.isArray(data) ? data : [data];
-    const views = models.flatMap(model => Object.values(model.views)).filter(view => view.nodes.length);
-    if (!views.length) throw new Error('No example views exported');
+    const all = models.flatMap(model => Object.values(model.views)).filter(view => view.nodes.length);
+    for (const id of wanted) {
+      if (!all.some(view => view.id === id)) throw new Error(`Unknown or empty view: ${id}`);
+    }
+    const views = wanted.length ? all.filter(view => wanted.includes(view.id)) : all;
+    if (!views.length) throw new Error('No views exported');
     mkdirSync(output, { recursive: true });
     browser = await chromium.launch({ headless: true });
     for (const view of views) {
       if (!/^[a-zA-Z0-9_-]+$/.test(view.id)) throw new Error(`Unsupported view filename: ${view.id}`);
-      const source = join(rawDirectory, `${view.id}.png`);
+      const raw = findPng(rawDirectory, view.id);
+      if (!raw) throw new Error(`LikeC4 did not export ${view.id}.png`);
       // Width from IHDR; the Python post-step validates the complete PNG.
-      const width = readFileSync(source).readUInt32BE(16);
+      const header = readFileSync(raw);
+      const width = header.readUInt32BE(16);
+      const diagramHeight = header.readUInt32BE(20);
       const labels = boundaryLabels(view, theme);
       const page = await browser.newPage({ viewport: { width, height: 1024 }, deviceScaleFactor: 1 });
       const strip = join(temporary, `${view.id}-key.png`);
@@ -117,16 +169,23 @@ async function main() {
         await page.close();
       }
       const destination = join(output, `${view.id}.png`);
-      run('python3', [python, source, destination, '--theme', themePath, '--append', strip]);
+      run('python3', [python, raw, destination, '--theme', options.theme, '--append', strip]);
       // Independent re-read after the post-step. Never report unchecked output.
       run('python3', [python, destination, '--check']);
+      // diagramHeight: rows of the LikeC4 image above the appended key strip.
+      written.push({ id: view.id, path: destination, boundaries: labels, diagramHeight });
       console.log(`${view.id}: generated key in appended strip; boundaries=${JSON.stringify(labels)}`);
     }
     console.log(`Review PNGs: ${output}`);
+    return written;
   } finally {
     await browser?.close();
     rmSync(temporary, { recursive: true, force: true });
   }
+}
+
+async function main() {
+  await exportReviewPngs(parseArgs(process.argv.slice(2)));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
