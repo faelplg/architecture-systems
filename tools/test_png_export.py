@@ -167,7 +167,9 @@ class PngExportTests(unittest.TestCase):
             "const results = { ok: { source: ok.source, scheme: ok.scheme, viewPatterns: ok.viewPatterns,"
             " theme: basename(ok.theme), output: basename(ok.output) } };"
             "for (const bad of [['--scheme', 'sepia'], ['--scheme', 'light', '--project', 'p'],"
-            " ['--scheme', 'light', '--theme', 't.json'], ['a', 'b'], ['--nope']]) {"
+            " ['--scheme', 'light', '--theme', 't.json'], ['a', 'b'], ['--nope'],"
+            " ['--scheme', 'dark', '--views', 'target_*', '--views', 'diff_*'], ['--scheme', 'dark', '--scheme', 'light'],"
+            " ['--source', 'a', '--source', 'b']]) {"
             "  try { parseArgs(bad); results[bad.join(' ')] = 'accepted'; } catch (e) { results[bad.join(' ')] = 'rejected'; }"
             "}"
             "results.match = ['target_index', 'diff_containers', 'index', 'xdiff_a'].map(id => matchesViews(id, ['target_*', 'diff_*']));"
@@ -179,7 +181,9 @@ class PngExportTests(unittest.TestCase):
                                      'viewPatterns': ['target_*', 'diff_*'],
                                      'theme': 'theme-map-light.json', 'output': 'out'})
         for bad in ('--scheme sepia', '--scheme light --project p',
-                    '--scheme light --theme t.json', 'a b', '--nope'):
+                    '--scheme light --theme t.json', 'a b', '--nope',
+                    '--scheme dark --views target_* --views diff_*', '--scheme dark --scheme light',
+                    '--source a --source b'):
             self.assertEqual(out[bad], 'rejected', bad)
         self.assertEqual(out['match'], [True, True, False, False])
         self.assertTrue(out['all'])

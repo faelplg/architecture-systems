@@ -137,8 +137,15 @@ export function parseArgs(argv) {
     project: undefined, theme: undefined, views: [], scheme: undefined, viewPatterns: [] };
   const valued = { '--workspace': 'workspace', '--source': 'source', '--project': 'project',
     '--theme': 'theme', '--scheme': 'scheme' };
+  const seen = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    // A repeated option would silently replace the first. Only --view repeats;
+    // --views takes one comma-separated list.
+    if (arg !== '--view' && arg.startsWith('--')) {
+      if (seen.has(arg)) throw new Error(`${arg} given twice`);
+      seen.add(arg);
+    }
     if (arg === '--view') {
       const id = argv[++i];
       if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`--view needs a stable view ID, got ${id}`);
