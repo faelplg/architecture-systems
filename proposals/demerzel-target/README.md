@@ -62,3 +62,11 @@ bun run export:png:proposal      # dark and light review PNGs in .generated/revi
 
 See [the guide](../../docs/guide.md#future-architecture-proposals) for the
 mechanism, the checks and the review exports.
+
+Cdo approved the proposal visuals with the recorded
+[AC7 arrow-clearance exception](../../docs/guide.md#ac7-arrow-clearance-exception)
+for LikeC4 1.61.1: at most 10 diagram units from the node box (20 px in a 2x
+PNG), or up to 13 units to the visible fill in dark mode. Revisit it when
+[upstream issue #3185](https://github.com/likec4/likec4/issues/3185) closes or
+LikeC4 lets custom renderers set the attachment point. Rafael's final visual
+approval and merge remain separate gates.

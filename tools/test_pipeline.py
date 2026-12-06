@@ -17,6 +17,22 @@ def module(name):
     return result
 
 
+def segment_hits_box(start, end, box):
+    """Whether a segment crosses a box's interior; touching its edge is allowed."""
+    low, high = 0, 1
+    for position, finish, lower, upper in zip(start, end, box[:2], box[2:]):
+        delta = finish - position
+        if delta == 0:
+            if not lower < position < upper:
+                return False
+        else:
+            enter, leave = sorted(((lower - position) / delta, (upper - position) / delta))
+            low, high = max(low, enter), min(high, leave)
+            if low >= high:
+                return False
+    return low < high
+
+
 class PipelineTests(unittest.TestCase):
     def test_root_export_discovers_unique_projects_with_generated_example_styles(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,14 +164,62 @@ class PipelineTests(unittest.TestCase):
                 for name, other in obstacles + labels:
                     self.assertFalse(hit(box, other),
                                      f"{view['id']}: label {edge['source']} -> {edge['target']} covers {name}")
+                for line in view['edges']:
+                    # Half the native resting 3-unit stroke, without the larger
+                    # node/frame safety pad, so painted line overlap also fails.
+                    line_pad = 1.5
+                    # These proposal routes are orthogonal. Their control-point
+                    # segments follow the rendered line, including label offsets.
+                    for start, end in zip(line['points'], line['points'][1:]):
+                        self.assertTrue(start[0] == end[0] or start[1] == end[1],
+                                        'Revisit line clearance for non-orthogonal routes')
+                        self.assertFalse(segment_hits_box(start, end,
+                                                         (b['x'] - line_pad, b['y'] - line_pad,
+                                                          b['x'] + b['width'] + line_pad,
+                                                          b['y'] + b['height'] + line_pad)),
+                                         f"{view['id']}: label {edge['id']} covers line {line['id']}")
                 labels.append((f"label {edge['source']} -> {edge['target']}", box))
 
     def test_edges_attach_to_their_nodes(self):
-        # Attachment regression next to the label checks. LikeC4 1.61.1 ends
-        # each edge path a few units outside the node box and draws an 8-unit
-        # arrowhead into that space; routing is LikeC4's. Each end must lie
-        # outside its node, close to it, and the end segment must point into it.
-        reach = 12
+        """AC7's native LikeC4 1.61.1 clearance exception is at most 10 units.
+
+        Each arrow tip must stay outside its target and point into that target.
+        Labels over lines or elements still fail AC7; see
+        test_proposal_labels_clear_nodes_frames_and_other_labels.
+        """
+        reach = 10
+
+        # Layout JSON ends at the SVG path anchor, not at the painted arrow tip.
+        # Read the pinned runtime's native marker geometry and resting line width
+        # rather than changing routes or relaxing the bound for an 11-unit anchor.
+        package = json.loads((ROOT / 'node_modules/likec4/package.json').read_text())
+        self.assertEqual(package['version'], '1.61.1', 'Revisit the native clearance exception')
+        runtime = (ROOT / 'node_modules/likec4/react/index.mjs').read_text()
+        width = re.search(r'likec4-edge-label-container\)\{--xy-edge-stroke-width:(\d+);', runtime)
+        self.assertIsNotNone(width, 'Native resting edge width changed')
+        advances = {'none': 0}
+        for head, symbol in (('normal', 'Arrow'), ('open', 'Open'), ('crow', 'Crow')):
+            marker = re.search(rf'\b{symbol}=e=>.*?m\(`marker`,\{{(.*?)children:', runtime)
+            self.assertIsNotNone(marker, f'Native {head} marker changed')
+            attributes = marker.group(1)
+            viewbox = re.search(r'viewBox:`([^`]+)`', attributes)
+            reference = re.search(r'refX:(\d+)', attributes)
+            dimensions = [re.search(rf'{key}:`(\d+)`', attributes)
+                          for key in ('markerWidth', 'markerHeight')]
+            self.assertTrue(viewbox and reference and all(dimensions), attributes)
+            _, _, vw, vh = map(float, viewbox.group(1).split())
+            scale = min(float(dimensions[0].group(1)) / vw,
+                        float(dimensions[1].group(1)) / vh)
+            path = re.search(r'd:`([^`]+)`', runtime[marker.end():])
+            self.assertIsNotNone(path, f'Native {head} path changed')
+            # These markers consist only of absolute M/L commands and Z.
+            self.assertEqual(re.sub(r'[MLZz\d\s.,-]', '', path.group(1)), '', path.group(1))
+            coordinates = list(map(float, re.findall(r'-?\d+(?:\.\d+)?', path.group(1))))
+            tip = max(coordinates[::2])
+            advances[head] = (tip - float(reference.group(1))) * scale * float(width.group(1))
+        self.assertAlmostEqual(advances['normal'], 7.2)
+        self.assertAlmostEqual(advances['open'], 3)
+        self.assertAlmostEqual(advances['crow'], 0)
 
         def box_hit(x, y, dx, dy, n, limit):
             for k in range(int(limit * 4) + 1):
@@ -165,13 +229,18 @@ class PipelineTests(unittest.TestCase):
                     return t
             return None
 
-        def check_head(view, points, node, label):
+        def check_head(view, points, node, label, advance=0):
             (ax, ay), (bx, by) = points
             length = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
             self.assertGreater(length, 0, f"{view['id']} {label} has a zero end segment")
             ux, uy = (bx - ax) / length, (by - ay) / length
+            bx, by = bx + ux * advance, by + uy * advance
             inside = node['x'] < bx < node['x'] + node['width'] and node['y'] < by < node['y'] + node['height']
             self.assertFalse(inside, f"{view['id']}: {label} ends inside {node['id']}, under its arrowhead")
+            self.assertFalse(segment_hits_box((ax, ay), (bx, by),
+                                              (node['x'], node['y'],
+                                               node['x'] + node['width'], node['y'] + node['height'])),
+                             f"{view['id']}: {label} crosses {node['id']}")
             gap = box_hit(bx, by, ux, uy, node, reach)
             self.assertIsNotNone(gap, f"{view['id']}: {label} does not reach {node['id']} within {reach}")
 
@@ -207,8 +276,38 @@ class PipelineTests(unittest.TestCase):
                 self.assertIn(edge.get('dir'), (None, 'forward', 'back'), f"{view['id']} {label}")
                 if edge.get('dir') == 'back':
                     distinct.reverse()
-                check_head(view, (distinct[-2], distinct[-1]), nodes[edge['target']], label)
+                head = edge.get('head', 'normal')
+                self.assertIn(head, advances, f'Revisit native marker geometry for {head}')
+                check_head(view, (distinct[-2], distinct[-1]), nodes[edge['target']], label, advances[head])
                 check_tail(view, distinct[0], nodes[edge['source']], label)
+
+        # Exercise the same assertions used on real layouts, so malformed
+        # attachment data cannot become covered by the clearance exception.
+        # Fixture endpoints are already arrow tips (advance=0).
+        node = {'id': 'target', 'x': 0, 'y': 0, 'width': 20, 'height': 20}
+        fixture = {'id': 'attachment_regression'}
+        for name, points, error in (
+            ('arrow_enters_node', ((-10, 10), (1, 10)), 'ends inside target'),
+            ('arrow_crosses_node', ((-10, 10), (21, 10)), 'crosses target'),
+            ('arrow_points_at_wrong_node', ((-20, 30), (-10, 30)), 'does not reach target'),
+            ('gap_above_10_units', ((-20.25, 10), (-10.25, 10)), 'does not reach target'),
+        ):
+            with self.subTest(regression=name):
+                with self.assertRaisesRegex(AssertionError, error):
+                    check_head(fixture, points, node, name)
+        # The inclusive bound accepts exactly 10 units, and contact is valid.
+        check_head(fixture, ((-20, 10), (-10, 10)), node, 'gap_exactly_10_units')
+        check_head(fixture, ((-10, 10), (0, 10)), node, 'touches_target')
+
+    def test_label_clearance_rejects_relation_line_overlap(self):
+        box = (0, 0, 20, 20)
+        for name, start, end in (
+            ('relation_line_through_label', (-10, 10), (30, 10)),
+            ('relation_line_ends_inside_label', (-10, 10), (10, 10)),
+        ):
+            with self.subTest(regression=name):
+                self.assertTrue(segment_hits_box(start, end, box))
+        self.assertFalse(segment_hits_box((-10, 0), (30, 0), box), 'Boundary contact is allowed')
 
     def test_proposal_renderer_never_moves_or_resizes_a_node(self):
         # The proposal marks draw inside the node; they must not change the box

@@ -281,7 +281,8 @@ inspected after these changes. This does not replace Cdo's and Rafael's gates.
 Before merge, Cdo reviews at least context and container views in dark theme,
 with element notation and relationship key visible, plus grayscale and, when
 available, protanopia and deuteranopia variants. Check that no label covers a
-line or element and every arrow touches its target. Rafael approves the
+line or element and every arrow reaches its target within the
+[AC7 exception](#ac7-arrow-clearance-exception). Rafael approves the
 screenshots and merges. Automated validation does not close these human gates.
 
 ## Future-architecture proposals
@@ -328,18 +329,31 @@ the vendored current model in a temporary project (and
 `$DEMERZEL_ROOT/docs/architecture` when `DEMERZEL_ROOT` is set), regenerates the
 committed text and classification, and runs the consistency check and tests. A
 layout test keeps every proposal edge label clear of leaf nodes, group frame
-lines and other labels. An attachment test checks that every proposal and
-example edge ends outside its target box and within 12 units of it, on a
-segment that points into it, and starts on its source; another keeps
+lines and other labels. An attachment test checks every proposal and example
+edge: its arrow tip stays outside its target box and within 10 diagram units of
+it, on a segment that points into it, and its path starts on its source. The tip is
+measured from the path endpoint using the pinned native marker geometry and
+resting stroke width, not from the path anchor alone; another test keeps
 `renderer.css` from moving or resizing a node box.
 
-LikeC4 1.61.1 ends an edge path about 10 units before the target box, and its
-8-unit arrowhead leaves about 3 CSS px. The 3px kind outline that follows is
-drawn in the element stroke colour (the canvas colour in dark, `dominion-4` in
-light), so an arrowhead reads as stopping slightly short of the fill. With and
-without the proposal renderer, every edge pixel and node box is identical; the
-renderer changes pixels only inside nodes and on the boundary frame line and
-title. Closing that space is a theme decision, not a renderer fix.
+### AC7 arrow-clearance exception
+
+Cdo approved the proposal visuals with this recorded exception (option b):
+
+> a ponta pode parar a no máximo 10 unidades de diagrama (20 px no PNG 2x) da caixa do nó; no escuro, até 13 unidades até o preenchimento visível. Continuam falhando: seta que entra no nó, alvo errado, gap acima de 10 e label sobre linha ou elemento.
+
+The arrow tip may stop at most 10 diagram units (20 px in a 2x PNG) from the
+node box; in dark mode, the distance to the visible fill may be up to 13 diagram
+units. An arrow that enters or crosses a node, points at the wrong target,
+leaves a gap above 10 diagram units from the node box, or has a label over a
+line or element still fails AC7.
+
+This is an AC7 exception for LikeC4 1.61.1 native arrow clearance only, also
+present in demerzel#74 and architecture-systems#6. Revisit this exception when
+[upstream issue #3185](https://github.com/likec4/likec4/issues/3185) closes or
+LikeC4 lets custom renderers set the attachment point. The proposal renderer
+must stay pixel-identical on edges: do not change routing, node boxes or theme
+colours to close this native clearance.
 
 `bun run export:png:proposal` writes opaque dark and light review PNGs of the
 proposal views to `.generated/review/`, named `<view>-<scheme>.png`. It renders
